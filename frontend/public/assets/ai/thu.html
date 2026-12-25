@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Thử AI trong trình duyệt · SignHearing</title>
+<link rel="stylesheet" href="thu.css">
+<script type="module" src="thu.js"></script>
+</head>
+<body>
+<main>
+<h1>Thử AI trong trình duyệt</h1>
+<p>Trang này chạy AI ngay trên máy bạn. Hình từ camera không được gửi đi đâu.</p>
+<p class="note" id="untrained" hidden>Model ở đây chưa được train, nên trang chưa nhận ra từ nào. Bản thử chỉ để xem máy bạn chạy nhanh hay chậm và có thấy tay không.</p>
+<section class="stage"><video id="camera" playsinline muted></video><canvas id="overlay"></canvas><strong id="count" aria-live="assertive"></strong></section>
+<p id="status" role="status">Bấm nút để tải AI và bật camera.</p>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p class="actions"><button id="start">Tải AI và bật camera</button><button id="record" hidden>Ghi hình 3 giây</button><button id="stop" class="plain" hidden>Tắt camera</button></p>
+<dl id="result" hidden></dl>
+<ol id="words" hidden></ol>
+<p><button id="clear" class="plain">Xóa file AI đã lưu trên máy</button></p>
+</main>
+</body>
+</html>
