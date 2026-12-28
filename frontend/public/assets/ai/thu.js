@@ -18,7 +18,7 @@ function draw(points) {
 function advice({ shoulders, handSeen, bodySeen }) {
   if (bodySeen < 0.8) return "Camera chưa thấy đủ hai vai. Hãy lùi ra và đứng giữa khung.";
   if (shoulders > 0.3) return "Bạn đang đứng quá gần. Hãy lùi ra để thấy từ đầu tới hông, tay hạ xuống vẫn nằm trong khung.";
-  if (handSeen < 0.7) return "AI bị mất tay khá nhiều. Hãy lùi ra, thêm ánh sáng và giữ tay trong khung.";
+  if (handSeen < 0.55) return "AI bị mất bàn tay đang ký khá nhiều. Hãy thêm ánh sáng, ký chậm hơn một chút và giữ tay trong khung.";
   return "";
 }
 
@@ -30,7 +30,7 @@ function show(result) {
     ["Model chạy", Math.round(result.modelMs) + " ms"], ["Chờ sau khi ghi xong", seconds(result.waitMs)],
     ["Đoạn ký AI dùng", seconds((result.signedFrames * 1000) / FPS)],
     ["Số khung hình thấy đủ hai vai", Math.round(result.bodySeen * 100) + "%"],
-    ["Số khung hình thấy ít nhất một tay", Math.round(result.handSeen * 100) + "%"]];
+    ["Số khung hình thấy bàn tay đang ký", Math.round(result.handSeen * 100) + "%"]];
   $("result").replaceChildren(...rows.flatMap(([name, value]) => {
     const term = document.createElement("dt"), detail = document.createElement("dd");
     term.textContent = name; detail.textContent = value;

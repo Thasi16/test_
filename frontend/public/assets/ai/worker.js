@@ -1,7 +1,7 @@
 // Chạy MediaPipe Holistic và model ONNX ngoài luồng giao diện. Không gửi hình đi đâu.
 import { HolisticLandmarker } from "./vendor/vision_bundle.mjs";
 import * as ort from "./vendor/ort.mjs";
-import { INPUT_SHAPE, modelInput, shoulderWidth, trimStill } from "./features.js";
+import { INPUT_SHAPE, modelInput, shoulderWidth, signingHandSeen, trimStill } from "./features.js";
 import { loadFiles } from "./store.js";
 
 let landmarker, session, model, clock = 0, frames = [], times = [], queue = Promise.resolve();
@@ -74,7 +74,7 @@ async function finish(stoppedAt) {
   const rate = (test) => signed.filter(test).length / signed.length;
   postMessage({ type: "result", best: model.trained ? best.map((b) => ({ ...b, word: model.labels[b.index] })) : null,
     frames: recorded.length, signedFrames: signed.length, shoulders: shoulderWidth(signed), points: recorded, landmarkMs: spent[spent.length >> 1], modelMs, waitMs: performance.timeOrigin + performance.now() - stoppedAt,
-    bodySeen: rate((p) => p[11][2] > 0.3 && p[12][2] > 0.3), handSeen: rate((p) => p[33][2] > 0 || p[54][2] > 0) });
+    bodySeen: rate((p) => p[11][2] > 0.3 && p[12][2] > 0.3), handSeen: signingHandSeen(signed) });
   clock += 10000;
   forgetPrevious();
 }

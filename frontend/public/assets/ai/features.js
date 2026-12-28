@@ -99,3 +99,11 @@ export function trimStill(frames) {
   const cut = frames.slice(Math.max(0, first - margin), last + margin + 1);
   return cut.length >= 8 ? cut : frames;
 }
+
+/** Tỷ lệ khung hình thấy bàn tay đang ký (tay di chuyển nhiều hơn), không để tay đứng yên che mất lỗi. */
+export function signingHandSeen(frames) {
+  const travel = (wrist) => frames.reduce((sum, p, t) => (t
+    ? sum + Math.hypot(p[wrist][0] - frames[t - 1][wrist][0], p[wrist][1] - frames[t - 1][wrist][1]) : 0), 0);
+  const hand = travel(15) > travel(16) ? 33 : 54;
+  return frames.filter((p) => p[hand][2] > 0).length / frames.length;
+}
