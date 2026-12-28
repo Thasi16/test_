@@ -7,13 +7,16 @@ Trang thử: `/assets/ai/thu.html`. Trang luyện tập `/app/practice/...` vẫ
 - `store.js`: lưu file nặng bằng Cache Storage, khóa theo SHA-256. File không đổi thì không tải lại.
 - `npm run prepare:ai` (tự chạy khi build) tạo `vendor/`; cần tải MediaPipe Holistic từ `storage.googleapis.com`.
 
-## Gắn model đã train
+## Model
 
-`model/chua-train.onnx` có trọng số ngẫu nhiên, chỉ để đo tốc độ. Khi có `best.keras`:
+`model/slgcn-bone.onnx`: SL-GCN luồng xương, 400 từ VSL400, 3,9 triệu tham số, đầu vào `(1, 64, 27, 3)`, đầu ra logits. `model.json` giữ thứ tự nhãn.
 
-1. Xuất ONNX (tf2onnx, opset 17), đầu vào `(1, 32, 330)`, đầu ra logits. GELU chính xác của Keras xuất thành op `Erfc` mà ONNX không có; lúc xuất thay bằng `x * 0.5 * (1 + tf.math.erf(x / sqrt(2)))`.
-2. Đặt file vào `model/`, sửa `model.json`: `file`, `"trained": true`, `labels` theo đúng thứ tự `label_id`.
-3. Đo lại độ chính xác bằng điểm khớp trích từ trình duyệt trước khi nối vào trang luyện tập.
+- Test trên Kaggle với điểm khớp trích bằng Python: 97,62% accuracy, 97,59% macro-F1 (2.482 clip, 3 người ký không có trong tập train).
+- Với điểm khớp trích từ trình duyệt mới chỉ thử 18 clip mẫu của web (đúng 18), có thể đã nằm trong tập train nên không phải độ chính xác. Chưa đo trên webcam.
+
+Thay model: xuất `.keras` sang ONNX bằng tf2onnx (opset 17), đặt vào `model/`, sửa `file` và `labels` trong `model.json`. Nếu đầu vào đổi thì sửa `features.js` và tạo lại fixture. Model có GELU chính xác phải thay bằng `x * 0.5 * (1 + tf.math.erf(x / sqrt(2)))` lúc xuất, vì ONNX không có `Erfc`.
+
+Model là dữ liệu dẫn xuất từ VSL400: thỏa thuận mục 7 cho phép phát hành sau khi đánh giá rủi ro lộ dữ liệu, mục 5 yêu cầu trích dẫn. Model chỉ nhận điểm khớp và trả điểm cho 400 từ, không chứa video.
 
 Muốn nối vào trang luyện tập còn phải thêm `'wasm-unsafe-eval'`, `worker-src 'self'` và `connect-src blob:` vào CSP của trang đó.
 

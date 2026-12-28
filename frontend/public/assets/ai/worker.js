@@ -1,7 +1,7 @@
 // Chạy MediaPipe Holistic và model ONNX ngoài luồng giao diện. Không gửi hình đi đâu.
 import { HolisticLandmarker } from "./vendor/vision_bundle.mjs";
 import * as ort from "./vendor/ort.mjs";
-import { FRAMES, modelInput } from "./features.js";
+import { INPUT_SHAPE, modelInput } from "./features.js";
 import { loadFiles } from "./store.js";
 
 let landmarker, session, model, clock = 0, frames = [], times = [], queue = Promise.resolve();
@@ -61,7 +61,7 @@ async function finish(stoppedAt) {
   frames = []; times = [];
   if (!recorded.length) throw new Error("no_frames");
   const began = performance.now();
-  const input = new ort.Tensor("float32", modelInput(recorded), [1, FRAMES, 330]);
+  const input = new ort.Tensor("float32", modelInput(recorded), INPUT_SHAPE);
   const output = (await session.run({ [session.inputNames[0]]: input }))[session.outputNames[0]].data;
   const modelMs = performance.now() - began;
   const top = Math.max(...output);

@@ -13,14 +13,18 @@
 <main>
 <h1>Thử AI trong trình duyệt</h1>
 <p>Trang này chạy AI ngay trên máy bạn. Hình từ camera không được gửi đi đâu.</p>
-<p class="note" id="untrained" hidden>Model ở đây chưa được train, nên trang chưa nhận ra từ nào. Bản thử chỉ để xem máy bạn chạy nhanh hay chậm và có thấy tay không.</p>
+<p class="note" id="untrained" hidden>Model ở đây chưa được train, nên trang chưa nhận ra từ nào.</p>
+<p>Chọn một từ trong 400 từ, ký một lần trong 3 giây. AI chỉ nhận các từ này, không nhận cả câu.</p>
 <section class="stage"><video id="camera" playsinline muted></video><canvas id="overlay"></canvas><strong id="count" aria-live="assertive"></strong></section>
 <p id="status" role="status">Bấm nút để tải AI và bật camera.</p>
 <progress id="progress" max="1" value="0" hidden></progress>
 <p class="actions"><button id="start">Tải AI và bật camera</button><button id="record" hidden>Ghi hình 3 giây</button><button id="stop" class="plain" hidden>Tắt camera</button></p>
+<h2 id="answer" hidden></h2>
+<ul id="words" hidden></ul>
 <dl id="result" hidden></dl>
-<ol id="words" hidden></ol>
+<details id="list" hidden><summary>Xem 400 từ AI nhận được</summary><p id="labels"></p></details>
 <p><button id="clear" class="plain">Xóa file AI đã lưu trên máy</button></p>
+<p class="source">Model nhận diện được train từ dữ liệu <a href="https://doi.org/10.5281/zenodo.17943573">VSL400</a>. Kết quả chỉ là gợi ý, có thể sai.</p>
 </main>
 </body>
 </html>

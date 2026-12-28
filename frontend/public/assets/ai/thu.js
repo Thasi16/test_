@@ -26,12 +26,19 @@ function show(result) {
     return [term, detail];
   }));
   $("result").hidden = false;
-  $("words").hidden = !result.best;
-  if (result.best) $("words").replaceChildren(...result.best.map(({ word, probability }) => {
-    const item = document.createElement("li");
-    item.textContent = `${word} (${Math.round(probability * 100)}%)`;
-    return item;
-  }));
+  if (result.best) {
+    const [first, ...others] = result.best, sure = first.probability >= 0.5;
+    const text = ({ word, probability }) => `${word} (${Math.round(probability * 100)}%)`;
+    $("answer").textContent = sure ? `AI nhận ra: ${text(first)}` : "AI chưa chắc bạn vừa ký từ nào";
+    $("answer").hidden = false;
+    const rest = (sure ? others : result.best).filter(({ probability }) => probability >= 0.01);
+    $("words").replaceChildren(...rest.map((item) => {
+      const line = document.createElement("li");
+      line.textContent = "Có thể là " + text(item);
+      return line;
+    }));
+    $("words").hidden = !rest.length;
+  }
   $("status").textContent = "Xong. Bạn có thể ghi lại.";
   $("record").disabled = false;
 }
@@ -47,6 +54,7 @@ function loadAi() {
         $("status").textContent = `Đang tải AI: ${megabytes(data.received)} / ${megabytes(data.total)} (chỉ lần đầu)`;
       } else if (data.type === "ready") {
         $("progress").hidden = true; trained = data.model.trained; $("untrained").hidden = trained;
+        $("list").hidden = !trained; $("labels").textContent = data.model.labels.join(", ");
         navigator.storage?.persist?.().catch(() => {});
         resolve(data);
       } else if (data.type === "points") {
@@ -101,7 +109,7 @@ $("start").addEventListener("click", async () => {
 
 $("record").addEventListener("click", async () => {
   const current = ++run;
-  $("record").disabled = true; $("result").hidden = $("words").hidden = true;
+  $("record").disabled = true; $("result").hidden = $("words").hidden = $("answer").hidden = true;
   for (const number of [3, 2, 1]) {
     $("count").textContent = number; $("status").textContent = "Chuẩn bị…";
     await sleep(1000);

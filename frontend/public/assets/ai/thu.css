@@ -15,3 +15,7 @@ button:focus-visible { outline: 3px solid #f0a830; outline-offset: 2px; }
 [hidden] { display: none !important; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; border-top: 1px solid #c9dcd5; padding-top: 12px; }
 dd { margin: 0; font-weight: 600; text-align: right; }
+h2 { font-size: 1.4rem; margin: 16px 0 4px; }
+.source { font-size: .85rem; }
+.source a { color: #0b5c4b; }
+summary { cursor: pointer; }
