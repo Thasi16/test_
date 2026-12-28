@@ -21,3 +21,4 @@ h2 { font-size: 1.4rem; margin: 16px 0 4px; }
 summary { cursor: pointer; }
 input { font: inherit; padding: 8px 10px; border: 1px solid #7a9c92; border-radius: 8px; margin: 0 8px 8px 4px; }
 #save { margin: 12px 0; }
+.guide { position: absolute; inset: 8% 18% 0; border: 3px dashed rgb(255 255 255 / .75); border-bottom: 0; border-radius: 40% 40% 0 0; pointer-events: none; }

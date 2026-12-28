@@ -15,9 +15,10 @@ function draw(points) {
   });
 }
 
-function advice({ shoulders, handSeen, bodySeen }) {
-  if (bodySeen < 0.8) return "Camera chưa thấy đủ hai vai. Hãy lùi ra và đứng giữa khung.";
-  if (shoulders > 0.3) return "Bạn đang đứng quá gần. Hãy lùi ra để thấy từ đầu tới hông, tay hạ xuống vẫn nằm trong khung.";
+function advice({ shoulders, center, handSeen, bodySeen }) {
+  if (bodySeen < 0.8) return "Camera chưa thấy đủ hai vai. Hãy ngồi vào giữa khung nét đứt.";
+  if (center < 0.35 || center > 0.65) return "Bạn đang lệch về một bên nên tay dễ ra khỏi khung. Hãy ngồi vào giữa khung nét đứt.";
+  if (shoulders > 0.45) return "Bạn đang ngồi quá gần. Hãy lùi ra một chút để tay lúc ký luôn nằm trong khung.";
   if (handSeen < 0.55) return "AI bị mất bàn tay đang ký khá nhiều. Hãy thêm ánh sáng, ký chậm hơn một chút và giữ tay trong khung.";
   return "";
 }
@@ -108,7 +109,7 @@ $("start").addEventListener("click", async () => {
     stream = incoming; camera.srcObject = stream; await camera.play();
     $("start").hidden = true; $("record").hidden = $("stop").hidden = false;
     $("status").textContent = (info.downloaded ? `Đã tải ${megabytes(info.downloaded)} và lưu trên máy.` : "Đã mở AI từ file lưu trên máy, không phải tải lại.")
-      + ` Mở mất ${seconds(info.loadMs + info.startMs)}. Đứng sao cho thấy từ đầu tới hông.`;
+      + ` Mở mất ${seconds(info.loadMs + info.startMs)}. Ngồi vào giữa khung nét đứt, thấy đầu, hai vai và hai tay lúc ký.`;
   } catch (error) {
     $("start").disabled = false;
     $("status").textContent = error.message === "camera"

@@ -107,3 +107,43 @@ export function signingHandSeen(frames) {
   const hand = travel(15) > travel(16) ? 33 : 54;
   return frames.filter((p) => p[hand][2] > 0).length / frames.length;
 }
+
+/** Vị trí ngang của người trong khung (0..1), theo giữa hai vai. */
+export function bodyCenter(frames) {
+  const seen = frames.filter((p) => p[11][2] > 0.3 && p[12][2] > 0.3);
+  return seen.length ? median(seen.map((p) => (p[11][0] + p[12][0]) / 2)) : 0.5;
+}
+
+/**
+ * Cách cắt thứ hai: chỉ theo cổ tay của khung xương thân và chỉ giữ đợt chuyển động lớn nhất,
+ * nên không bị kéo dài bởi rung nhẹ trước hoặc sau khi ký.
+ */
+export function mainMotion(frames) {
+  const width = Math.max(shoulderWidth(frames), 0.05), count = frames.length;
+  const speed = new Array(count).fill(0);
+  for (const wrist of [15, 16]) {
+    const smooth = frames.map((_, t) => {
+      const near = frames.slice(Math.max(0, t - 1), t + 2).map((p) => p[wrist]).filter((p) => p[2] > 0.5);
+      return near.length && [0, 1].map((axis) => near.reduce((sum, p) => sum + p[axis], 0) / near.length);
+    });
+    for (let t = 1; t < count - 1; t++) {
+      const a = smooth[t - 1], b = smooth[t + 1];
+      if (a && b) speed[t] = Math.max(speed[t], Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 / width);
+    }
+  }
+  const limit = Math.max(0.05, 0.12 * Math.max(...speed));
+  const runs = [];
+  speed.forEach((value, t) => {
+    if (value <= limit) return;
+    const last = runs.at(-1);
+    if (last && t - last.to <= 10) { last.to = t; last.energy += value; }
+    else runs.push({ from: t, to: t, energy: value });
+  });
+  if (!runs.length) return frames;
+  const strongest = Math.max(...runs.map((run) => run.energy));
+  const kept = runs.filter((run) => run.energy >= 0.35 * strongest);
+  const from = kept[0].from, to = kept.at(-1).to;
+  const margin = Math.max(2, Math.round((to - from) * 0.12));
+  const cut = frames.slice(Math.max(0, from - margin), to + margin + 1);
+  return cut.length >= 8 ? cut : frames;
+}

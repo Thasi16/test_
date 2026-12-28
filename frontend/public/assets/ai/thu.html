@@ -14,8 +14,8 @@
 <h1>Thử AI trong trình duyệt</h1>
 <p>Trang này chạy AI ngay trên máy bạn. Hình từ camera không được gửi đi đâu.</p>
 <p class="note" id="untrained" hidden>Model ở đây chưa được train, nên trang chưa nhận ra từ nào.</p>
-<p>Chọn một từ trong 400 từ. Lùi ra để camera thấy từ đầu tới hông, bắt đầu với tay hạ xuống, ký một lần rồi hạ tay. AI chỉ nhận từng từ, không nhận cả câu.</p>
-<section class="stage"><video id="camera" playsinline muted></video><canvas id="overlay"></canvas><strong id="count" aria-live="assertive"></strong></section>
+<p>Chọn một từ trong 400 từ. Ngồi hoặc đứng giữa khung, thấy đầu, hai vai và hai tay lúc ký, không cần thấy hông. Bắt đầu với tay hạ xuống, ký một lần rồi hạ tay. AI chỉ nhận từng từ, không nhận cả câu.</p>
+<section class="stage"><video id="camera" playsinline muted></video><canvas id="overlay"></canvas><div class="guide"></div><strong id="count" aria-live="assertive"></strong></section>
 <p id="status" role="status">Bấm nút để tải AI và bật camera.</p>
 <progress id="progress" max="1" value="0" hidden></progress>
 <p class="actions"><button id="start">Tải AI và bật camera</button><button id="record" hidden>Ghi hình 4 giây</button><button id="stop" class="plain" hidden>Tắt camera</button></p>

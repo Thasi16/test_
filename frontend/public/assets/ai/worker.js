@@ -1,7 +1,7 @@
 // Chạy MediaPipe Holistic và model ONNX ngoài luồng giao diện. Không gửi hình đi đâu.
 import { HolisticLandmarker } from "./vendor/vision_bundle.mjs";
 import * as ort from "./vendor/ort.mjs";
-import { INPUT_SHAPE, modelInput, shoulderWidth, signingHandSeen, trimStill } from "./features.js";
+import { INPUT_SHAPE, bodyCenter, mainMotion, modelInput, shoulderWidth, signingHandSeen, trimStill } from "./features.js";
 import { loadFiles } from "./store.js";
 
 let landmarker, session, model, clock = 0, frames = [], times = [], queue = Promise.resolve();
@@ -56,24 +56,34 @@ function addFrame(bitmap, time) {
   postMessage({ type: "points", points, done: frames.length });
 }
 
+async function classify(cut) {
+  const input = new ort.Tensor("float32", modelInput(cut), INPUT_SHAPE);
+  const output = (await session.run({ [session.inputNames[0]]: input }))[session.outputNames[0]].data;
+  const top = Math.max(...output);
+  const exp = Array.from(output, (value) => Math.exp(value - top));
+  const sum = exp.reduce((a, b) => a + b, 0);
+  return exp.map((value, index) => ({ index, probability: value / sum }))
+    .sort((a, b) => b.probability - a.probability).slice(0, 5);
+}
+
 async function finish(stoppedAt) {
   const recorded = frames, spent = times;
   frames = []; times = [];
   if (!recorded.length) throw new Error("no_frames");
   const began = performance.now();
-  const signed = trimStill(recorded);
-  const input = new ort.Tensor("float32", modelInput(signed), INPUT_SHAPE);
-  const output = (await session.run({ [session.inputNames[0]]: input }))[session.outputNames[0]].data;
+  // Hai cách cắt đoạn ký; lấy cách model chắc chắn hơn.
+  const cuts = [trimStill(recorded), mainMotion(recorded)];
+  if (cuts[0].length === cuts[1].length) cuts.pop();
+  let signed, best = [];
+  for (const cut of cuts) {
+    const ranked = await classify(cut);
+    if (!best.length || ranked[0].probability > best[0].probability) { best = ranked; signed = cut; }
+  }
   const modelMs = performance.now() - began;
-  const top = Math.max(...output);
-  const exp = Array.from(output, (value) => Math.exp(value - top));
-  const sum = exp.reduce((a, b) => a + b, 0);
-  const best = exp.map((value, index) => ({ index, probability: value / sum }))
-    .sort((a, b) => b.probability - a.probability).slice(0, 5);
   spent.sort((a, b) => a - b);
   const rate = (test) => signed.filter(test).length / signed.length;
   postMessage({ type: "result", best: model.trained ? best.map((b) => ({ ...b, word: model.labels[b.index] })) : null,
-    frames: recorded.length, signedFrames: signed.length, shoulders: shoulderWidth(signed), points: recorded, landmarkMs: spent[spent.length >> 1], modelMs, waitMs: performance.timeOrigin + performance.now() - stoppedAt,
+    frames: recorded.length, signedFrames: signed.length, shoulders: shoulderWidth(signed), center: bodyCenter(signed), points: recorded, landmarkMs: spent[spent.length >> 1], modelMs, waitMs: performance.timeOrigin + performance.now() - stoppedAt,
     bodySeen: rate((p) => p[11][2] > 0.3 && p[12][2] > 0.3), handSeen: signingHandSeen(signed) });
   clock += 10000;
   forgetPrevious();
