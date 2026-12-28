@@ -9,10 +9,12 @@ Trang thử: `/assets/ai/thu.html`. Trang luyện tập `/app/practice/...` vẫ
 
 ## Model
 
-`model/slgcn-bone.onnx`: SL-GCN luồng xương, 400 từ VSL400, 3,9 triệu tham số, đầu vào `(1, 64, 27, 3)`, đầu ra logits. `model.json` giữ thứ tự nhãn.
+`model/slgcn-webcam.onnx` (train tiếp từ `slgcn_bone` bằng `03_train_webcam.ipynb`, có giả lập ngồi gần và mất tay): SL-GCN luồng xương, 400 từ VSL400, 3,9 triệu tham số, đầu vào `(1, 64, 27, 3)`, đầu ra logits. `model.json` giữ thứ tự nhãn.
 
-- Test trên Kaggle với điểm khớp trích bằng Python: 97,62% accuracy, 97,59% macro-F1 (2.482 clip, 3 người ký không có trong tập train).
+- Model gốc `slgcn_bone`, trước khi train tiếp, test trên Kaggle với điểm khớp trích bằng Python: 97,62% accuracy, 97,59% macro-F1 (2.482 clip, 3 người ký không có trong tập train).
 - Với điểm khớp trích từ trình duyệt mới chỉ thử 18 clip mẫu của web (đúng 18), có thể đã nằm trong tập train nên không phải độ chính xác. Chưa đo trên webcam.
+
+So hai model bằng điểm khớp từ trình duyệt, 18 clip mẫu: quay thường và phóng gần 1,5 lần, cả hai đúng 18/18; phóng gần 2 lần, model gốc đúng 16/18 (thêm đứng yên: 15/18), model train tiếp đúng 18/18 ở cả hai trường hợp. Trên 4 file webcam thật cả hai đều đúng 3, sai "Ăn" vì tay ra khỏi khung. Chưa có số validation của model train tiếp.
 
 Webcam (28/12/2026): clip VSL400 được cắt sát lúc ký, còn webcam ghi cả đoạn đứng yên nên model dễ sai. `trimStill()` cắt các đoạn đó trước khi đưa vào model. `mainMotion()` là cách cắt thứ hai, worker lấy kết quả model chắc chắn hơn. Ngồi lệch hoặc quá gần làm tay ra khỏi khung cũng gây sai nên trang có khung hướng dẫn và lời nhắc. Model không dùng điểm hông.
 
