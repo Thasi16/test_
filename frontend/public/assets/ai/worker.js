@@ -1,7 +1,7 @@
 // Chạy MediaPipe Holistic và model ONNX ngoài luồng giao diện. Không gửi hình đi đâu.
 import { HolisticLandmarker } from "./vendor/vision_bundle.mjs";
 import * as ort from "./vendor/ort.mjs";
-import { INPUT_SHAPE, modelInput } from "./features.js";
+import { INPUT_SHAPE, modelInput, shoulderWidth, trimStill } from "./features.js";
 import { loadFiles } from "./store.js";
 
 let landmarker, session, model, clock = 0, frames = [], times = [], queue = Promise.resolve();
@@ -61,7 +61,8 @@ async function finish(stoppedAt) {
   frames = []; times = [];
   if (!recorded.length) throw new Error("no_frames");
   const began = performance.now();
-  const input = new ort.Tensor("float32", modelInput(recorded), INPUT_SHAPE);
+  const signed = trimStill(recorded);
+  const input = new ort.Tensor("float32", modelInput(signed), INPUT_SHAPE);
   const output = (await session.run({ [session.inputNames[0]]: input }))[session.outputNames[0]].data;
   const modelMs = performance.now() - began;
   const top = Math.max(...output);
@@ -70,9 +71,9 @@ async function finish(stoppedAt) {
   const best = exp.map((value, index) => ({ index, probability: value / sum }))
     .sort((a, b) => b.probability - a.probability).slice(0, 5);
   spent.sort((a, b) => a - b);
-  const rate = (test) => recorded.filter(test).length / recorded.length;
+  const rate = (test) => signed.filter(test).length / signed.length;
   postMessage({ type: "result", best: model.trained ? best.map((b) => ({ ...b, word: model.labels[b.index] })) : null,
-    frames: recorded.length, landmarkMs: spent[spent.length >> 1], modelMs, waitMs: performance.timeOrigin + performance.now() - stoppedAt,
+    frames: recorded.length, signedFrames: signed.length, shoulders: shoulderWidth(signed), points: recorded, landmarkMs: spent[spent.length >> 1], modelMs, waitMs: performance.timeOrigin + performance.now() - stoppedAt,
     bodySeen: rate((p) => p[11][2] > 0.3 && p[12][2] > 0.3), handSeen: rate((p) => p[33][2] > 0 || p[54][2] > 0) });
   clock += 10000;
   forgetPrevious();

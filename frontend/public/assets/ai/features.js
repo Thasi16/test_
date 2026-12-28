@@ -68,3 +68,34 @@ export function modelInput(frames) {
   });
   return output;
 }
+
+/** Độ rộng vai so với khung hình (0..1), dùng để biết người học đứng gần hay xa. */
+export function shoulderWidth(frames) {
+  const seen = frames.filter((p) => p[11][2] > 0.3 && p[12][2] > 0.3);
+  return seen.length ? median(seen.map((p) => Math.hypot(p[11][0] - p[12][0], p[11][1] - p[12][1]))) : 0;
+}
+
+/**
+ * Bỏ đoạn đứng yên trước và sau khi ký. Clip VSL400 được cắt sát: tay bắt đầu chuyển động ở khoảng 11%
+ * và dừng ở khoảng 92% clip, nên giữ lại một khoảng đệm tương tự.
+ */
+export function trimStill(frames) {
+  const width = Math.max(shoulderWidth(frames), 0.05);
+  const speed = new Array(frames.length).fill(0);
+  for (const [hand, wrist] of [[33, 15], [54, 16]]) {
+    const at = frames.map((p) => (p[hand][2] > 0 ? p[hand] : p[wrist][2] > 0.5 ? p[wrist] : null));
+    for (let t = 1; t < at.length - 1; t++) {
+      if (at[t - 1] && at[t + 1]) {
+        const step = Math.hypot(at[t + 1][0] - at[t - 1][0], at[t + 1][1] - at[t - 1][1]) / 2 / width;
+        speed[t] = Math.max(speed[t], step);
+      }
+    }
+  }
+  const limit = Math.max(0.06, 0.1 * Math.max(...speed));
+  const first = speed.findIndex((value) => value > limit);
+  if (first < 0) return frames;
+  const last = speed.findLastIndex((value) => value > limit);
+  const margin = Math.max(2, Math.round((last - first) * 0.12));
+  const cut = frames.slice(Math.max(0, first - margin), last + margin + 1);
+  return cut.length >= 8 ? cut : frames;
+}

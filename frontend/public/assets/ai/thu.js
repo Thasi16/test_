@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
-const FPS = 15, COUNT = 45, SIZE = 480;
+const FPS = 15, COUNT = 60, SIZE = 480;
 const camera = $("camera"), overlay = $("overlay"), pen = overlay.getContext("2d");
-let worker = null, ready = null, stream = null, run = 0, trained = false;
+let worker = null, ready = null, latest = null, stream = null, run = 0, trained = false;
 const megabytes = (bytes) => (bytes / 1e6).toFixed(0) + " MB";
 const seconds = (ms) => (ms / 1000).toFixed(1).replace(".", ",") + " giây";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
@@ -15,9 +15,20 @@ function draw(points) {
   });
 }
 
+function advice({ shoulders, handSeen, bodySeen }) {
+  if (bodySeen < 0.8) return "Camera chưa thấy đủ hai vai. Hãy lùi ra và đứng giữa khung.";
+  if (shoulders > 0.3) return "Bạn đang đứng quá gần. Hãy lùi ra để thấy từ đầu tới hông, tay hạ xuống vẫn nằm trong khung.";
+  if (handSeen < 0.7) return "AI bị mất tay khá nhiều. Hãy lùi ra, thêm ánh sáng và giữ tay trong khung.";
+  return "";
+}
+
 function show(result) {
+  latest = result;
+  const tip = advice(result);
+  $("tip").textContent = tip; $("tip").hidden = !tip; $("save").hidden = false;
   const rows = [["Trích điểm khớp mỗi khung hình", Math.round(result.landmarkMs) + " ms"],
     ["Model chạy", Math.round(result.modelMs) + " ms"], ["Chờ sau khi ghi xong", seconds(result.waitMs)],
+    ["Đoạn ký AI dùng", seconds((result.signedFrames * 1000) / FPS)],
     ["Số khung hình thấy đủ hai vai", Math.round(result.bodySeen * 100) + "%"],
     ["Số khung hình thấy ít nhất một tay", Math.round(result.handSeen * 100) + "%"]];
   $("result").replaceChildren(...rows.flatMap(([name, value]) => {
@@ -97,7 +108,7 @@ $("start").addEventListener("click", async () => {
     stream = incoming; camera.srcObject = stream; await camera.play();
     $("start").hidden = true; $("record").hidden = $("stop").hidden = false;
     $("status").textContent = (info.downloaded ? `Đã tải ${megabytes(info.downloaded)} và lưu trên máy.` : "Đã mở AI từ file lưu trên máy, không phải tải lại.")
-      + ` Mở mất ${seconds(info.loadMs + info.startMs)}. Đứng sao cho thấy đầu, hai vai và hai tay.`;
+      + ` Mở mất ${seconds(info.loadMs + info.startMs)}. Đứng sao cho thấy từ đầu tới hông.`;
   } catch (error) {
     $("start").disabled = false;
     $("status").textContent = error.message === "camera"
@@ -109,7 +120,7 @@ $("start").addEventListener("click", async () => {
 
 $("record").addEventListener("click", async () => {
   const current = ++run;
-  $("record").disabled = true; $("result").hidden = $("words").hidden = $("answer").hidden = true;
+  $("record").disabled = true; $("result").hidden = $("words").hidden = $("answer").hidden = $("tip").hidden = $("save").hidden = true;
   for (const number of [3, 2, 1]) {
     $("count").textContent = number; $("status").textContent = "Chuẩn bị…";
     await sleep(1000);
@@ -135,6 +146,17 @@ $("record").addEventListener("click", async () => {
     worker.postMessage({ type: "cancel" });
     $("record").disabled = false; $("status").textContent = "Lần này chưa ghi được. Bạn thử lại nhé.";
   }
+});
+// Để tìm nguyên nhân khi AI sai: chỉ lưu tọa độ điểm khớp, không có hình.
+$("saveButton").addEventListener("click", () => {
+  const { points, best, frames, signedFrames, shoulders } = latest;
+  const rounded = points.map((frame) => frame.map((point) => point.map((value) => Number(value.toFixed(4)))));
+  const word = $("wanted").value.trim();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({ word, best, frames, signedFrames, shoulders, points: rounded })], { type: "application/json" }));
+  link.download = `diem-khop-${Date.now()}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 });
 $("stop").addEventListener("click", () => { stopCamera(); $("status").textContent = "Đã tắt camera."; });
 $("clear").addEventListener("click", async () => {
