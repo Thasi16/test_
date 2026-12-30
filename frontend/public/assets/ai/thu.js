@@ -257,5 +257,19 @@ $("clear").addEventListener("click", async () => {
   $("start").textContent = "Tải AI và bật camera";
   $("status").textContent = "Đã xóa. Lần bật sau sẽ tải lại.";
 });
+// Phím Space thay cho nút Tải AI/Bật camera và nút Ghi hình. Đang gõ chữ hoặc đang chọn nút khác thì giữ nguyên.
+addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.ctrlKey || event.altKey || event.metaKey) return;
+  const main = $("record").hidden ? $("start") : $("record");
+  const control = event.target.closest?.("input, textarea, button, a, summary");
+  if (control && control !== main) return;
+  event.preventDefault();
+  if (event.repeat || main.hidden || main.disabled) return;
+  control?.blur(); // để lúc nhả phím trình duyệt không bấm nút thêm lần nữa
+  main.click();
+  $("stage").scrollIntoView({ block: "nearest" }); // đang xem kết quả ở dưới thì đưa khung camera trở lại
+});
+// Bấm chuột xong thì bỏ chọn nút, để Space sau đó là ghi hình chứ không lặp lại nút vừa bấm.
+addEventListener("click", (event) => { if (event.detail) event.target.closest?.("button")?.blur(); });
 addEventListener("pagehide", stopCamera);
 document.addEventListener("visibilitychange", () => { if (document.hidden && stream) { stopCamera(); $("status").textContent = "Camera đã tắt vì bạn rời trang."; } });
