@@ -1,7 +1,7 @@
 // Chạy MediaPipe Holistic và model ONNX ngoài luồng giao diện. Không gửi hình đi đâu.
 import { HolisticLandmarker } from "./vendor/vision_bundle.mjs";
 import * as ort from "./vendor/ort.mjs";
-import { INPUT_SHAPE, bodyCenter, evenFrames, mainMotion, modelInput, restHiddenArm, shoulderWidth, signingHandSeen, toSquare, trimStill } from "./features.js";
+import { INPUT_SHAPE, addRestEnds, bodyCenter, evenFrames, mainMotion, modelInput, restHiddenArm, shoulderWidth, shrinkNearHands, signingHandSeen, toSquare, trimStill } from "./features.js";
 import { loadFiles } from "./store.js";
 
 const FPS = 15;
@@ -81,7 +81,7 @@ async function finish(stoppedAt) {
   if (cuts[0].length === cuts[1].length) cuts.pop();
   let signed, best = [];
   for (const cut of cuts) {
-    const ranked = await classify(cut);
+    const ranked = await classify(addRestEnds(shrinkNearHands(cut)));
     if (!best.length || ranked[0].probability > best[0].probability) { best = ranked; signed = cut; }
   }
   const modelMs = performance.now() - began;

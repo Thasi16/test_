@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { evenFrames, mainMotion, modelInput, restHiddenArm, toSquare, trimStill } from "../public/assets/ai/features.js";
+import { addRestEnds, evenFrames, handSize, mainMotion, modelInput, restHiddenArm, shrinkNearHands, toSquare, trimStill } from "../public/assets/ai/features.js";
 
 test("tiền xử lý trong trình duyệt khớp với notebook train", async () => {
   const { cases } = JSON.parse(
@@ -58,4 +58,22 @@ test("tay không ký nằm ngoài khung được đặt về vị trí buông xu
   assert.deepEqual(fixed[16], [0.5, 0.6, 0.6]);
   const none = Array.from({ length: 10 }, () => frame(false, false));
   assert.equal(restHiddenArm(none), none);
+});
+
+test("bàn tay to do ngồi gần được thu về cỡ thường gặp, thêm tay buông ở hai đầu", () => {
+  const frame = (size) => Array.from({ length: 75 }, (_, i) => {
+    if (i === 11) return [0.6, 0.5, 1];
+    if (i === 12) return [0.4, 0.5, 1];
+    if (i >= 54) return [0.4, i === 63 ? 0.4 - size : 0.4, 1];
+    return i >= 33 ? [0, 0, 0] : [0.5, 0.6, 1];
+  });
+  const near = Array.from({ length: 10 }, () => frame(0.1));
+  assert.ok(Math.abs(handSize(near, 54) - 0.5) < 1e-9);
+  assert.ok(Math.abs(handSize(shrinkNearHands(near), 54) - 0.25) < 1e-9);
+  const far = Array.from({ length: 10 }, () => frame(0.03));
+  assert.equal(shrinkNearHands(far), far);
+  const padded = addRestEnds(near);
+  assert.equal(padded.length, 18);
+  assert.ok(padded[0][16][1] > 0.8 && padded[0][16][0] < 0.4 && padded[0][15][0] > 0.6);
+  assert.equal(padded[4], near[0]);
 });

@@ -192,3 +192,46 @@ export function restHiddenArm(frames) {
     return next;
   });
 }
+
+const TYPICAL_HAND = 0.25; // cỡ lòng bàn tay so với độ rộng vai, trung vị trên các clip mẫu VSL400
+
+/** Cỡ lòng bàn tay so với độ rộng vai, 0 nếu không thấy bàn tay. */
+export function handSize(frames, hand) {
+  const palms = frames.filter((p) => p[hand][2] > 0).map((p) => Math.max(...[[0, 5], [0, 9], [0, 17], [5, 17]]
+    .map(([a, b]) => Math.hypot(p[hand + a][0] - p[hand + b][0], p[hand + a][1] - p[hand + b][1]))));
+  return palms.length ? median(palms) / Math.max(shoulderWidth(frames), 0.05) : 0;
+}
+
+/**
+ * Ngồi gần webcam thì bàn tay đưa ra trước trông to hơn hẳn so với clip quay từ xa.
+ * Thu bàn tay về cỡ thường gặp quanh cổ tay, giữ nguyên hình tay.
+ */
+export function shrinkNearHands(frames) {
+  const size = Math.max(handSize(frames, 33), handSize(frames, 54));
+  if (size <= TYPICAL_HAND) return frames;
+  const scale = TYPICAL_HAND / size;
+  return frames.map((points) => points.map((point, i) => {
+    if (i < 33 || !point[2]) return point;
+    const root = points[i < 54 ? 33 : 54];
+    return [root[0] + (point[0] - root[0]) * scale, root[1] + (point[1] - root[1]) * scale, point[2]];
+  }));
+}
+
+/**
+ * Clip VSL400 bắt đầu và kết thúc với hai tay buông xuống. Ngồi gần thì đoạn đó nằm ngoài khung,
+ * nên thêm vài khung hình tay buông ở hai đầu.
+ */
+export function addRestEnds(frames, count = 4) {
+  const seen = frames.filter((p) => p[11][2] > 0.3 && p[12][2] > 0.3);
+  if (!seen.length) return frames;
+  const width = Math.max(shoulderWidth(frames), 0.05);
+  const [x, y] = [0, 1].map((axis) => median(seen.map((p) => (p[11][axis] + p[12][axis]) / 2)));
+  const rest = (points) => points.map((point, i) => {
+    if (i >= 33) return [0, 0, 0];
+    const side = i % 2 ? 1 : -1;
+    if (i === 13 || i === 14) return [x + side * 0.68 * width, y + 0.88 * width, 0.99];
+    if (i === 15 || i === 16) return [x + side * 0.7 * width, y + 1.55 * width, 0.99];
+    return point;
+  });
+  return [...Array(count).fill(rest(frames[0])), ...frames, ...Array(count).fill(rest(frames.at(-1)))];
+}

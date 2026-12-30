@@ -16,13 +16,19 @@ function draw(points, bitmap) {
   if (overlay.width !== width || overlay.height !== height) { overlay.width = width; overlay.height = height; }
   pen.drawImage(bitmap, 0, 0);
   const line = (offset, chain, color, thick) => {
-    const seen = chain.map((i) => points[offset + i]).filter((p) => p[2] >= 0.5);
+    const seen = chain.map((i) => points[offset + i]).filter((p) => p[2] > 0);
     if (seen.length < 2) return;
     pen.strokeStyle = color; pen.lineWidth = thick * unit; pen.lineCap = pen.lineJoin = "round"; pen.beginPath();
     seen.forEach(([x, y], i) => pen[i ? "lineTo" : "moveTo"](x * width, y * height));
     pen.stroke();
   };
+  // Vẽ cả khi MediaPipe không chắc: tay buông gần mép khung vẫn có vị trí, chỉ là điểm tin cậy thấp.
   for (const chain of ARMS) line(0, chain, "#8fe3cb", 4);
+  pen.fillStyle = "#fff";
+  for (const i of new Set(ARMS.flat())) {
+    const [x, y, seen] = points[i];
+    if (seen > 0) { pen.beginPath(); pen.arc(x * width, y * height, 4 * unit, 0, 7); pen.fill(); }
+  }
   for (const [offset, color] of [[33, "#ffc857"], [54, "#ff8a70"]]) {
     for (const chain of HAND) line(offset, chain, color, 3);
     pen.fillStyle = "#fff";
