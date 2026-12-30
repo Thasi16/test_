@@ -1,20 +1,21 @@
 // Chạy MediaPipe Holistic và model ONNX ngoài luồng giao diện. Không gửi hình đi đâu.
 import { HolisticLandmarker } from "./vendor/vision_bundle.mjs";
 import * as ort from "./vendor/ort.mjs";
-import { INPUT_SHAPE, bodyCenter, mainMotion, modelInput, shoulderWidth, signingHandSeen, trimStill } from "./features.js";
+import { INPUT_SHAPE, bodyCenter, evenFrames, mainMotion, modelInput, restHiddenArm, shoulderWidth, signingHandSeen, toSquare, trimStill } from "./features.js";
 import { loadFiles } from "./store.js";
 
-let landmarker, session, model, clock = 0, frames = [], times = [], queue = Promise.resolve();
+const FPS = 15;
+let landmarker, session, model, lastTime = 0, samples = [], times = [], queue = Promise.resolve();
 
 // Tạo lại HolisticLandmarker lần hai làm MediaPipe dừng hẳn, nên dùng một bộ suốt phiên.
 // Khung hình trống làm bộ theo dõi quên người ở lần ký trước, giống reset() lúc trích dữ liệu train.
 function forgetPrevious() {
   const blank = new OffscreenCanvas(480, 480);
   blank.getContext("2d").fillRect(0, 0, 480, 480);
-  for (let i = 0; i < 2; i++) landmarker.detectForVideo(blank, clock += 1000);
+  for (let i = 0; i < 2; i++) landmarker.detectForVideo(blank, lastTime += 34);
 }
 
-async function start() {
+async function start(delegate) {
   const began = performance.now();
   const list = await fetch(new URL("model/model.json", import.meta.url), { cache: "no-cache" }).catch(() => null);
   const { buffers, fromDevice, downloaded } = await loadFiles((received, total) =>
@@ -31,29 +32,32 @@ async function start() {
   ort.env.wasm.wasmBinary = buffers.ortWasm;
   session = await ort.InferenceSession.create(new Uint8Array(buffers.model), { executionProviders: ["wasm"] });
   landmarker = await HolisticLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetBuffer: new Uint8Array(buffers.holistic), delegate: "CPU" },
+    baseOptions: { modelAssetBuffer: new Uint8Array(buffers.holistic), delegate },
     runningMode: "VIDEO",
   });
   forgetPrevious(); // cũng làm nóng máy để khung hình đầu không bị chậm
-  postMessage({ type: "ready", fromDevice, downloaded, model,
+  postMessage({ type: "ready", delegate, fromDevice, downloaded, model,
     loadMs: loadedAt - began, startMs: performance.now() - loadedAt });
 }
 
 const missing = (count) => Array.from({ length: count }, () => [0, 0, 0]);
 
-function addFrame(bitmap, time) {
-  const began = performance.now();
-  const result = landmarker.detectForVideo(bitmap, clock + time);
-  bitmap.close();
+// Khung hình nào cũng được bám và vẽ; chỉ những khung có record mới dùng để nhận diện.
+function addFrame({ bitmap, time, record }) {
+  const began = performance.now(), ratio = bitmap.height / bitmap.width;
+  lastTime = Math.max(lastTime + 1, Math.round(time));
+  let result;
+  try { result = landmarker.detectForVideo(bitmap, lastTime); } catch (error) { bitmap.close(); throw error; }
   const pose = result.poseLandmarks[0], left = result.leftHandLandmarks[0], right = result.rightHandLandmarks[0];
   const points = [
     ...(pose ? pose.map((p) => [p.x, p.y, p.visibility]) : missing(33)),
     ...(left ? left.map((p) => [p.x, p.y, 1]) : missing(21)),
     ...(right ? right.map((p) => [p.x, p.y, 1]) : missing(21)),
   ];
-  frames.push(points);
-  times.push(performance.now() - began);
-  postMessage({ type: "points", points, done: frames.length });
+  const spent = performance.now() - began;
+  if (record) { samples.push({ time, points: toSquare(points, ratio) }); times.push(spent); }
+  // Trả lại đúng hình vừa bám để trang vẽ hình và khung xương cùng lúc, không bị lệch nhau.
+  postMessage({ type: "points", points, spent, bitmap }, [bitmap]);
 }
 
 async function classify(cut) {
@@ -67,12 +71,13 @@ async function classify(cut) {
 }
 
 async function finish(stoppedAt) {
-  const recorded = frames, spent = times;
-  frames = []; times = [];
+  const recorded = evenFrames(samples, FPS), spent = times, tracked = samples.length;
+  samples = []; times = [];
   if (!recorded.length) throw new Error("no_frames");
   const began = performance.now();
   // Hai cách cắt đoạn ký; lấy cách model chắc chắn hơn.
-  const cuts = [trimStill(recorded), mainMotion(recorded)];
+  const settled = restHiddenArm(recorded);
+  const cuts = [trimStill(settled), mainMotion(settled)];
   if (cuts[0].length === cuts[1].length) cuts.pop();
   let signed, best = [];
   for (const cut of cuts) {
@@ -83,17 +88,15 @@ async function finish(stoppedAt) {
   spent.sort((a, b) => a - b);
   const rate = (test) => signed.filter(test).length / signed.length;
   postMessage({ type: "result", best: model.trained ? best.map((b) => ({ ...b, word: model.labels[b.index] })) : null,
-    frames: recorded.length, signedFrames: signed.length, shoulders: shoulderWidth(signed), center: bodyCenter(signed), points: recorded, landmarkMs: spent[spent.length >> 1], modelMs, waitMs: performance.timeOrigin + performance.now() - stoppedAt,
+    frames: recorded.length, tracked, signedFrames: signed.length, shoulders: shoulderWidth(signed), center: bodyCenter(signed), points: recorded, landmarkMs: spent[spent.length >> 1], modelMs, waitMs: performance.timeOrigin + performance.now() - stoppedAt,
     bodySeen: rate((p) => p[11][2] > 0.3 && p[12][2] > 0.3), handSeen: signingHandSeen(signed) });
-  clock += 10000;
-  forgetPrevious();
 }
 
 addEventListener("message", ({ data }) => {
   queue = queue.then(() => {
-    if (data.type === "start") return start();
-    if (data.type === "frame") return addFrame(data.bitmap, data.time);
+    if (data.type === "start") return start(data.delegate);
+    if (data.type === "frame") return addFrame(data);
     if (data.type === "finish") return finish(data.stoppedAt);
-    if (data.type === "cancel") { frames = []; times = []; clock += 10000; return forgetPrevious(); }
-  }).catch((error) => { frames = []; times = []; postMessage({ type: "error", stage: data.type, message: String(error?.message || error) }); });
+    if (data.type === "cancel") { samples = []; times = []; return forgetPrevious(); }
+  }).catch((error) => { samples = []; times = []; postMessage({ type: "error", stage: data.type, message: String(error?.message || error) }); });
 });

@@ -147,3 +147,48 @@ export function mainMotion(frames) {
   const cut = frames.slice(Math.max(0, from - margin), to + margin + 1);
   return cut.length >= 8 ? cut : frames;
 }
+
+/**
+ * Đổi tọa độ của khung camera chữ nhật sang khung vuông như clip VSL400, không cắt bớt và không làm méo.
+ * ratio = chiều cao / chiều rộng của khung camera.
+ */
+export function toSquare(points, ratio) {
+  const wide = ratio <= 1, scale = wide ? ratio : 1 / ratio, pad = (1 - scale) / 2;
+  return points.map(([x, y, confidence]) => (confidence > 0
+    ? (wide ? [x, y * scale + pad, confidence] : [x * scale + pad, y, confidence])
+    : [0, 0, 0]));
+}
+
+/** Lấy lại đúng nhịp đều fps từ các khung hình có thời điểm (ms) không đều, theo khung gần nhất. */
+export function evenFrames(samples, fps) {
+  if (!samples.length) return [];
+  const first = samples[0].time, count = Math.floor(((samples.at(-1).time - first) * fps) / 1000) + 1;
+  let at = 0;
+  return Array.from({ length: count }, (_, i) => {
+    const time = first + (i * 1000) / fps;
+    while (at + 1 < samples.length && Math.abs(samples[at + 1].time - time) <= Math.abs(samples[at].time - time)) at++;
+    return samples[at].points;
+  });
+}
+
+/**
+ * Ngồi gần thì tay không ký nằm dưới mép khung và MediaPipe đoán bừa cổ tay ở trước ngực.
+ * Tay nào gần như không thấy bàn tay thì đặt cổ tay về vị trí buông xuống, như trong clip VSL400.
+ */
+export function restHiddenArm(frames) {
+  const seen = frames.filter((p) => p[11][2] > 0.3 && p[12][2] > 0.3);
+  if (!seen.length) return frames;
+  const width = Math.max(shoulderWidth(frames), 0.05);
+  const middle = [0, 1].map((axis) => median(seen.map((p) => (p[11][axis] + p[12][axis]) / 2)));
+  const hidden = [[33, 15, 1], [54, 16, -1]]
+    .filter(([hand]) => frames.filter((p) => p[hand][2] > 0).length < 0.15 * frames.length);
+  // Không thấy cả hai tay thì để nguyên, trang sẽ nhắc người học.
+  if (hidden.length !== 1) return frames;
+  const [[hand, wrist, side]] = hidden;
+  return frames.map((points) => {
+    if (points[hand][2] > 0) return points;
+    const next = [...points];
+    next[wrist] = [middle[0] + side * 0.7 * width, middle[1] + 1.55 * width, 0.99];
+    return next;
+  });
+}

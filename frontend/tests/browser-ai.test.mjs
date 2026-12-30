@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { mainMotion, modelInput, trimStill } from "../public/assets/ai/features.js";
+import { evenFrames, mainMotion, modelInput, restHiddenArm, toSquare, trimStill } from "../public/assets/ai/features.js";
 
 test("tiền xử lý trong trình duyệt khớp với notebook train", async () => {
   const { cases } = JSON.parse(
@@ -30,4 +30,32 @@ test("bỏ đoạn đứng yên trước và sau khi ký, giữ nguyên khi khô
   const main = mainMotion([...still(20), ...sign, ...still(25)]);
   assert.ok(main.length >= 18 && main.length <= 28, `còn ${main.length} khung hình`);
   assert.equal(mainMotion(still(30)).length, 30);
+});
+
+test("khung camera 16:9 đổi sang khung vuông không méo, điểm mất giữ nguyên là mất", () => {
+  const [a, b, lost] = toSquare([[0.25, 0, 1], [0.25, 1, 1], [0, 0, 0]], 9 / 16);
+  assert.deepEqual(a, [0.25, 0.21875, 1]);
+  assert.deepEqual(b, [0.25, 0.78125, 1]);
+  assert.deepEqual(lost, [0, 0, 0]);
+});
+
+test("khung hình không đều được lấy lại theo nhịp 15 hình/giây", () => {
+  const samples = [0, 40, 130, 210, 260, 400].map((time) => ({ time, points: time }));
+  assert.deepEqual(evenFrames(samples, 15), [0, 40, 130, 210, 260, 400, 400]);
+  assert.deepEqual(evenFrames([], 15), []);
+});
+
+test("tay không ký nằm ngoài khung được đặt về vị trí buông xuống, tay ký giữ nguyên", () => {
+  const frame = (left, right) => Array.from({ length: 75 }, (_, i) => {
+    if (i === 11) return [0.6, 0.5, 1];
+    if (i === 12) return [0.4, 0.5, 1];
+    if (i >= 54) return right ? [0.4, 0.4, 1] : [0, 0, 0];
+    if (i >= 33) return left ? [0.6, 0.4, 1] : [0, 0, 0];
+    return [0.5, 0.6, 0.6];
+  });
+  const [fixed] = restHiddenArm(Array.from({ length: 10 }, () => frame(false, true)));
+  assert.ok(Math.abs(fixed[15][0] - 0.64) < 1e-9 && Math.abs(fixed[15][1] - 0.81) < 1e-9);
+  assert.deepEqual(fixed[16], [0.5, 0.6, 0.6]);
+  const none = Array.from({ length: 10 }, () => frame(false, false));
+  assert.equal(restHiddenArm(none), none);
 });

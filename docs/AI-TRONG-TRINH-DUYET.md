@@ -16,7 +16,14 @@ Trang thử: `/assets/ai/thu.html`. Trang luyện tập `/app/practice/...` vẫ
 
 So hai model bằng điểm khớp từ trình duyệt, 18 clip mẫu: quay thường và phóng gần 1,5 lần, cả hai đúng 18/18; phóng gần 2 lần, model gốc đúng 16/18 (thêm đứng yên: 15/18), model train tiếp đúng 18/18 ở cả hai trường hợp. Trên 4 file webcam thật cả hai đều đúng 3, sai "Ăn" vì tay ra khỏi khung. Chưa có số validation của model train tiếp.
 
-Webcam (28/12/2026): clip VSL400 được cắt sát lúc ký, còn webcam ghi cả đoạn đứng yên nên model dễ sai. `trimStill()` cắt các đoạn đó trước khi đưa vào model. `mainMotion()` là cách cắt thứ hai, worker lấy kết quả model chắc chắn hơn. Ngồi lệch hoặc quá gần làm tay ra khỏi khung cũng gây sai nên trang có khung hướng dẫn và lời nhắc. Model không dùng điểm hông.
+Webcam (28/12/2026): clip VSL400 được cắt sát lúc ký, còn webcam ghi cả đoạn đứng yên nên model dễ sai. `trimStill()` cắt các đoạn đó trước khi đưa vào model. `mainMotion()` là cách cắt thứ hai, worker lấy kết quả model chắc chắn hơn. Tay ra khỏi khung lúc ký cũng gây sai nên trang có lời nhắc. Model không dùng điểm hông.
+
+Camera (30/12/2026):
+- Đưa cả khung 16:9 vào MediaPipe, `toSquare()` đổi tọa độ sang khung vuông như clip VSL400. Bản trước cắt vuông nên mất gần nửa bề ngang, phải ngồi xa.
+- Bám tay liên tục từ lúc bật camera, luôn lấy hình mới nhất, vẽ hình và khung xương cùng lúc. `evenFrames()` lấy lại nhịp 15 hình/giây cho model.
+- Dùng GPU nếu có; lỗi hoặc chậm hơn 100 ms mỗi hình thì chuyển sang CPU. Ép bằng `?chay=gpu` hoặc `?chay=cpu`.
+- Tay không ký nằm dưới mép khung thì MediaPipe đoán bừa cổ tay ở trước ngực; `restHiddenArm()` đặt về vị trí buông xuống.
+- Qua khung 16:9, 18 clip mẫu vẫn đúng 18.
 
 Thay model: xuất `.keras` sang ONNX bằng tf2onnx (opset 17), đặt vào `model/`, sửa `file` và `labels` trong `model.json`. Nếu đầu vào đổi thì sửa `features.js` và tạo lại fixture. Model có GELU chính xác phải thay bằng `x * 0.5 * (1 + tf.math.erf(x / sqrt(2)))` lúc xuất, vì ONNX không có `Erfc`.
 
