@@ -204,24 +204,37 @@ export function handSize(frames, hand) {
 
 /**
  * Ngồi gần webcam thì bàn tay đưa ra trước trông to hơn hẳn so với clip quay từ xa.
- * Thu bàn tay về cỡ thường gặp quanh cổ tay, giữ nguyên hình tay.
+ * Thu bàn tay về cỡ thường gặp quanh đầu ngón xa cổ tay nhất, vì đầu ngón mới là chỗ chạm mặt, chạm người;
+ * cổ tay đi theo trọn vẹn, khuỷu đi theo một nửa.
  */
 export function shrinkNearHands(frames) {
   const size = Math.max(handSize(frames, 33), handSize(frames, 54));
   if (size <= TYPICAL_HAND) return frames;
   const scale = TYPICAL_HAND / size;
-  return frames.map((points) => points.map((point, i) => {
-    if (i < 33 || !point[2]) return point;
-    const root = points[i < 54 ? 33 : 54];
-    return [root[0] + (point[0] - root[0]) * scale, root[1] + (point[1] - root[1]) * scale, point[2]];
-  }));
+  return frames.map((points) => {
+    const next = [...points];
+    for (const [hand, wrist, elbow] of [[33, 15, 13], [54, 16, 14]]) {
+      const root = points[hand];
+      if (!root[2]) continue;
+      const reach = (p) => Math.hypot(p[0] - root[0], p[1] - root[1]);
+      const tip = [5, 8, 9, 12, 16, 20].map((i) => points[hand + i]).reduce((far, p) => (reach(p) > reach(far) ? p : far));
+      const shift = [0, 1].map((axis) => (tip[axis] - root[axis]) * (1 - scale));
+      const move = (p, part) => [p[0] + shift[0] * part, p[1] + shift[1] * part, p[2]];
+      for (let i = hand; i < hand + 21; i++) {
+        next[i] = [0, 1].map((axis) => tip[axis] + (points[i][axis] - tip[axis]) * scale).concat(points[i][2]);
+      }
+      next[wrist] = move(points[wrist], 1);
+      next[elbow] = move(points[elbow], 0.5);
+    }
+    return next;
+  });
 }
 
 /**
  * Clip VSL400 bắt đầu và kết thúc với hai tay buông xuống. Ngồi gần thì đoạn đó nằm ngoài khung,
  * nên thêm vài khung hình tay buông ở hai đầu.
  */
-export function addRestEnds(frames, count = 4) {
+export function addRestEnds(frames, count = 2) {
   const seen = frames.filter((p) => p[11][2] > 0.3 && p[12][2] > 0.3);
   if (!seen.length) return frames;
   const width = Math.max(shoulderWidth(frames), 0.05);

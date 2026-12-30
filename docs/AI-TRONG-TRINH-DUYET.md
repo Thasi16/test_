@@ -23,7 +23,7 @@ Camera (30/12/2026):
 - Bám tay liên tục từ lúc bật camera, luôn lấy hình mới nhất, vẽ hình và khung xương cùng lúc. `evenFrames()` lấy lại nhịp 15 hình/giây cho model.
 - Dùng GPU nếu có; lỗi hoặc chậm hơn 100 ms mỗi hình thì chuyển sang CPU. Ép bằng `?chay=gpu` hoặc `?chay=cpu`.
 - Tay không ký nằm dưới mép khung thì MediaPipe đoán bừa cổ tay ở trước ngực; `restHiddenArm()` đặt về vị trí buông xuống.
-- Ngồi gần thì bàn tay trông to hơn clip VSL400 (file webcam thật: 0,38 độ rộng vai, clip mẫu khoảng 0,25) và tay buông nằm ngoài khung. `shrinkNearHands()` thu bàn tay về 0,25, `addRestEnds()` thêm 4 khung hình tay buông ở hai đầu. Cách này chỉ giảm bớt lỗi; muốn chắc phải train thêm với dữ liệu giả lập ngồi gần (`04_train_ngoi_gan.ipynb`).
+- Ngồi gần thì bàn tay trông to hơn clip VSL400 (file webcam thật: 0,38 độ rộng vai, clip mẫu khoảng 0,25) và tay buông nằm ngoài khung. `shrinkNearHands()` thu bàn tay về 0,25 quanh đầu ngón (thu quanh cổ tay thì cả bàn tay bị thấp xuống và model nhầm từ), `addRestEnds()` thêm 2 khung hình tay buông ở hai đầu. Mới kiểm chứng trên webcam thật với một từ ("Thức dậy").
 - Qua khung 16:9, 18 clip mẫu vẫn đúng 18.
 
 Thay model: xuất `.keras` sang ONNX bằng tf2onnx (opset 17), đặt vào `model/`, sửa `file` và `labels` trong `model.json`. Nếu đầu vào đổi thì sửa `features.js` và tạo lại fixture. Model có GELU chính xác phải thay bằng `x * 0.5 * (1 + tf.math.erf(x / sqrt(2)))` lúc xuất, vì ONNX không có `Erfc`.

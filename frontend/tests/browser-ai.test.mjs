@@ -70,10 +70,13 @@ test("bàn tay to do ngồi gần được thu về cỡ thường gặp, thêm 
   const near = Array.from({ length: 10 }, () => frame(0.1));
   assert.ok(Math.abs(handSize(near, 54) - 0.5) < 1e-9);
   assert.ok(Math.abs(handSize(shrinkNearHands(near), 54) - 0.25) < 1e-9);
+  const [small] = shrinkNearHands(near);
+  assert.ok(Math.abs(small[63][1] - 0.3) < 1e-9 && Math.abs(small[54][1] - 0.35) < 1e-9, "đầu ngón giữ nguyên, cổ tay lại gần");
+  assert.ok(Math.abs(small[16][1] - 0.55) < 1e-9 && Math.abs(small[14][1] - 0.575) < 1e-9);
   const far = Array.from({ length: 10 }, () => frame(0.03));
   assert.equal(shrinkNearHands(far), far);
   const padded = addRestEnds(near);
-  assert.equal(padded.length, 18);
+  assert.equal(padded.length, 14);
   assert.ok(padded[0][16][1] > 0.8 && padded[0][16][0] < 0.4 && padded[0][15][0] > 0.6);
-  assert.equal(padded[4], near[0]);
+  assert.equal(padded[2], near[0]);
 });
