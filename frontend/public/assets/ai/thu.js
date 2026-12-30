@@ -1,3 +1,5 @@
+import { FINGERS, PASS, grade, prepare } from "./score.js";
+
 const $ = (id) => document.getElementById(id);
 const SECONDS = 4;
 // Thêm ?chay=cpu hoặc ?chay=gpu vào địa chỉ để ép cách chạy khi cần so sánh.
@@ -79,6 +81,8 @@ function advice({ shoulders, center, handSeen, bodySeen }) {
 
 function show(result) {
   latest = result;
+  const sign = chosen();
+  if (sign) showScore(sign, result);
   const tip = advice(result);
   $("tip").textContent = tip; $("tip").hidden = !tip; $("save").hidden = false;
   const rows = [["Trích điểm khớp mỗi khung hình", Math.round(result.landmarkMs) + " ms"],
@@ -108,8 +112,111 @@ function show(result) {
     $("words").hidden = !rest.length;
   }
   $("status").textContent = "Xong. Bạn có thể ghi lại.";
-  $("record").disabled = false;
+  $("record").disabled = $("sign").disabled = false;
 }
+
+// --- Chấm điểm theo video mẫu ---
+let samples = null, graded = null, replaying = 0;
+const percent = (value) => value.toFixed(1).replace(".", ",") + "%";
+const chosen = () => samples?.signs.find((sign) => sign.slug === $("sign").value);
+
+async function loadSamples() {
+  const response = await fetch(new URL("model/samples.json", import.meta.url), { cache: "no-cache" });
+  if (!response.ok) throw new Error("download_failed");
+  samples = await response.json();
+  const sorted = [...samples.signs].sort((a, b) => a.word.localeCompare(b.word, "vi"));
+  $("sign").append(...sorted.map((sign) => new Option(sign.word, sign.slug)));
+}
+loadSamples().catch((error) => {
+  console.error("Browser AI:", error);
+  $("sign").disabled = true; $("sign").options[0].textContent = "Không tải được danh sách từ, hãy tải lại trang";
+});
+
+function hideScore() {
+  cancelAnimationFrame(replaying);
+  graded = null;
+  $("score").hidden = $("problem").hidden = $("replay").hidden = true;
+  $("replayButton").setAttribute("aria-expanded", "false"); $("replayButton").textContent = "Xem lại so sánh";
+}
+
+$("sign").addEventListener("change", () => {
+  const sign = chosen(), video = $("sampleVideo");
+  hideScore();
+  $("sample").hidden = !sign; $("pair").classList.toggle("scoring", Boolean(sign));
+  if (sign) { video.src = sign.video; video.play().catch(() => {}); $("wanted").value = sign.word; }
+  else { video.removeAttribute("src"); video.load(); $("wanted").value = ""; }
+  $("sign").blur(); // để Space sau đó là ghi hình
+});
+
+function list(target, rows) {
+  target.replaceChildren(...rows.flatMap(([name, value]) => {
+    const term = document.createElement("dt"), detail = document.createElement("dd");
+    term.textContent = name; detail.textContent = percent(value); detail.className = value < PASS ? "low" : "good";
+    return [term, detail];
+  }));
+}
+
+function showScore(sign, result) {
+  const score = grade(sign, prepare(result.points), result.best?.[0]);
+  if (score.problem) { $("problem").textContent = score.problem; $("problem").hidden = false; return; }
+  graded = { ...score, sign };
+  $("score").classList.toggle("passed", score.passed);
+  $("total").textContent = percent(score.total);
+  $("verdict").textContent = score.passed ? "✓ ĐẠT" : score.other ? "✕ CHƯA ĐẠT (giống từ khác)" : `✕ CHƯA ĐẠT (cần ≥ ${PASS}%)`;
+  list($("parts"), [["Góc gập/mở bàn tay", score.hand], ["Vị trí tay so với vai/ngực", score.position]]);
+  list($("fingers"), FINGERS.map((name, i) => [name, score.fingers[i]]));
+  $("notes").replaceChildren(...score.notes.map((note) => {
+    const line = document.createElement("li");
+    line.textContent = note;
+    return line;
+  }));
+  $("score").hidden = false;
+}
+
+// Vẽ chồng hai khung xương đã đưa về cùng cỡ vai và cùng thời điểm của động tác.
+function drawPair(step) {
+  const { sign, frames, pairs, mirrored } = graded, canvas = $("replayCanvas"), ink = canvas.getContext("2d");
+  const scale = canvas.width / 4.4, side = mirrored ? 1 : -1; // hiện như soi gương, giống khung camera
+  const at = ([x, y]) => [canvas.width / 2 + side * x * scale, canvas.height * 0.46 + y * scale];
+  const line = (dots, color, thick) => {
+    const seen = dots.filter(Boolean).map(at);
+    if (seen.length < 2) return;
+    ink.strokeStyle = color; ink.lineWidth = thick; ink.lineCap = ink.lineJoin = "round"; ink.beginPath();
+    seen.forEach(([x, y], i) => ink[i ? "lineTo" : "moveTo"](x, y));
+    ink.stroke();
+  };
+  ink.clearRect(0, 0, canvas.width, canvas.height);
+  const [first, second] = pairs[step];
+  for (const [frame, color, thick] of [[sign.frames[first], "#8a9c97", 6], [frames[second], "#ff8a70", 3]]) {
+    const [nose, left, right, leftElbow, rightElbow, leftWrist, rightWrist] = frame.body;
+    if (nose) { const [x, y] = at(nose); ink.strokeStyle = color; ink.lineWidth = thick; ink.beginPath(); ink.arc(x, y, 0.33 * scale, 0, 7); ink.stroke(); }
+    line([left, right], color, thick);
+    line([left, leftElbow, frame.hands[0]?.[0] || leftWrist], color, thick);
+    line([right, rightElbow, frame.hands[1]?.[0] || rightWrist], color, thick);
+    for (const hand of frame.hands) if (hand) for (const chain of HAND) line(chain.map((i) => hand[i]), color, thick * 0.7);
+  }
+}
+
+function play() {
+  const began = performance.now(), { pairs } = graded, slow = 1000 / (samples.fps * 0.6); // chậm lại để dễ nhìn
+  const next = (now) => {
+    drawPair(Math.floor(Math.max(0, now - began) / slow) % pairs.length);
+    replaying = requestAnimationFrame(next);
+  };
+  cancelAnimationFrame(replaying);
+  replaying = requestAnimationFrame(next);
+}
+
+$("replayButton").addEventListener("click", () => {
+  const open = $("replay").hidden;
+  $("replay").hidden = !open; $("replayButton").setAttribute("aria-expanded", String(open));
+  $("replayButton").textContent = open ? "Đóng so sánh" : "Xem lại so sánh";
+  if (open) play(); else cancelAnimationFrame(replaying);
+});
+$("again").addEventListener("click", () => {
+  ($("record").hidden ? $("start") : $("record")).click();
+  $("stage").scrollIntoView({ block: "nearest" });
+});
 
 function openWorker(wanted) {
   return new Promise((resolve, reject) => {
@@ -133,7 +240,7 @@ function openWorker(wanted) {
         busy = false;
         if (data.stage === "start") reject(new Error(data.message));
         else if (data.stage === "finish" || recording) {
-          run += 1; recording = false; $("count").textContent = ""; $("record").disabled = false;
+          run += 1; recording = false; $("count").textContent = ""; $("record").disabled = $("sign").disabled = false;
           $("status").textContent = "Lần này chưa xử lý được. Bạn ghi lại nhé.";
         }
       }
@@ -165,7 +272,7 @@ function checkGpu(spent) {
   ready.then(() => {
     busy = false;
     if (current !== run) return;
-    $("record").disabled = false; $("status").textContent = "Đã chuyển sang CPU. Bạn có thể ghi hình.";
+    $("record").disabled = $("sign").disabled = false; $("status").textContent = "Đã chuyển sang CPU. Bạn có thể ghi hình.";
   }, () => { stopCamera(); $("status").textContent = "Không mở được AI. Hãy tải lại trang."; });
 }
 
@@ -189,7 +296,7 @@ function stopCamera() {
   stream = null; camera.srcObject = null; $("count").textContent = $("live").textContent = $("speed").textContent = "";
   overlay.width = overlay.width; recent = [];
   if (unfinished) worker?.postMessage({ type: "cancel" });
-  $("record").hidden = $("stop").hidden = true; $("record").disabled = false;
+  $("record").hidden = $("stop").hidden = true; $("record").disabled = $("sign").disabled = false;
   $("start").hidden = $("start").disabled = false; $("start").textContent = "Bật camera";
 }
 $("start").hidden = false;
@@ -224,7 +331,8 @@ $("start").addEventListener("click", async () => {
 
 $("record").addEventListener("click", async () => {
   const current = ++run;
-  $("record").disabled = true; $("result").hidden = $("words").hidden = $("answer").hidden = $("tip").hidden = $("save").hidden = true;
+  hideScore();
+  $("record").disabled = true; $("sign").disabled = true; $("result").hidden = $("words").hidden = $("answer").hidden = $("tip").hidden = $("save").hidden = true;
   for (const number of [3, 2, 1]) {
     $("count").textContent = number; $("status").textContent = "Chuẩn bị…";
     await sleep(1000);
@@ -236,7 +344,7 @@ $("record").addEventListener("click", async () => {
   if (current !== run) return;
   recording = false;
   worker.postMessage({ type: "finish", stoppedAt: performance.timeOrigin + performance.now() });
-  $("status").textContent = "Ghi xong, đang nhận diện…";
+  $("status").textContent = chosen() ? "Ghi xong, đang chấm điểm…" : "Ghi xong, đang nhận diện…";
 });
 // Để tìm nguyên nhân khi AI sai: chỉ lưu tọa độ điểm khớp, không có hình.
 $("saveButton").addEventListener("click", () => {
@@ -261,7 +369,7 @@ $("clear").addEventListener("click", async () => {
 addEventListener("keydown", (event) => {
   if (event.code !== "Space" || event.ctrlKey || event.altKey || event.metaKey) return;
   const main = $("record").hidden ? $("start") : $("record");
-  const control = event.target.closest?.("input, textarea, button, a, summary");
+  const control = event.target.closest?.("input, textarea, select, video, button, a, summary");
   if (control && control !== main) return;
   event.preventDefault();
   if (event.repeat || main.hidden || main.disabled) return;

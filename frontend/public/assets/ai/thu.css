@@ -25,3 +25,30 @@ input { font: inherit; padding: 8px 10px; border: 1px solid #7a9c92; border-radi
 #live { left: 10px; }
 #speed { right: 10px; }
 #live:empty, #speed:empty { display: none; }
+select { font: inherit; padding: 8px 10px; border: 1px solid #7a9c92; border-radius: 8px; background: #fff; color: inherit; max-width: 100%; }
+.pick label { font-weight: 600; margin-right: 8px; }
+.pair { display: grid; gap: 12px; }
+.pair figure { margin: 0; }
+.pair figcaption { font-size: .85rem; text-align: center; }
+#sampleVideo { display: block; width: 100%; max-height: 300px; object-fit: contain; background: #17302c; border-radius: 12px; }
+@media (min-width: 720px) { .pair.scoring { grid-template-columns: 1fr 2fr; align-items: start; } .pair.scoring #sampleVideo { aspect-ratio: 1; max-height: none; } }
+.score { display: grid; gap: 16px 24px; margin: 20px 0; padding: 20px; background: #fff; border: 2px solid #d3344b; border-radius: 12px; }
+.score.passed { border-color: #0b7a63; }
+.score h2, .score h3 { font-size: 1rem; margin: 0 0 6px; }
+.score dl { margin: 0; padding: 8px 0; grid-template-columns: 1fr auto; }
+.score dl:first-of-type { border-top: 0; padding-top: 0; }
+.total { text-align: center; align-self: center; }
+.total strong { display: block; font-size: 3.4rem; line-height: 1.1; color: #c02a40; }
+.total span { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 8px; background: #fbe3e6; color: #a31f34; font-weight: 700; }
+.passed .total strong { color: #0b7a63; }
+.passed .total span { background: #dcf3eb; color: #0b5c4b; }
+.score dd.low { color: #c02a40; }
+.score dd.good { color: #0b7a63; }
+.notes ul { margin: 0; padding-left: 20px; }
+.score .actions { margin: 0; }
+#replayCanvas { display: block; width: 100%; background: #17302c; border-radius: 12px; }
+.replay p { margin: 6px 0 0; }
+.key { display: inline-block; width: 22px; height: 5px; border-radius: 3px; margin: 0 6px 3px 0; }
+.key.sample { background: #8a9c97; }
+.key.you { background: #ff8a70; margin-left: 16px; }
+@media (min-width: 640px) { .score { grid-template-columns: 2fr 3fr; } .notes, .replay, .score .actions { grid-column: 1 / -1; } }

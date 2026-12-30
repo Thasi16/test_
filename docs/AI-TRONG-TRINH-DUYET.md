@@ -26,6 +26,20 @@ Camera (30/12/2026):
 - Ngồi gần thì bàn tay trông to hơn clip VSL400 (file webcam thật: 0,38 độ rộng vai, clip mẫu khoảng 0,25) và tay buông nằm ngoài khung. `shrinkNearHands()` thu bàn tay về 0,25 quanh đầu ngón (thu quanh cổ tay thì cả bàn tay bị thấp xuống và model nhầm từ), `addRestEnds()` thêm 2 khung hình tay buông ở hai đầu. Mới kiểm chứng trên webcam thật với một từ ("Thức dậy").
 - Qua khung 16:9, 18 clip mẫu vẫn đúng 18.
 
+## Chấm điểm theo video mẫu
+
+`score.js` so điểm khớp của người học với `model/samples.json` (18 từ có video trên web). Không dùng model nhận diện để tính điểm.
+
+- `prepare()` đưa về tâm vai và độ rộng vai, đã bù bàn tay to khi ngồi gần. Clip mẫu lưu đúng dạng này, 15 hình/giây.
+- `align()` ghép thời gian bằng DTW, bỏ phần thừa trước và sau khi ký. Đoạn tay ở cao nhất có trọng số lớn hơn lúc đưa lên, hạ xuống.
+- Bàn tay: 1 - cosine hướng từng đốt ngón trên mặt phẳng hình, nên gồm cả độ gập và hướng xoay tay. Vị trí: khoảng cách Euclid của lòng bàn tay, tính theo độ rộng vai.
+- Tổng = 40% bàn tay + 60% vị trí, đạt từ 85. Lệch bằng `limits` của từ thì được 85 điểm. Model đoán từ khác với tin cậy từ 50% thì không đạt.
+- Mất dấu tay hơn nửa đoạn ký thì không chấm thay vì trừ điểm. Ký tay ngược với mẫu vẫn được chấm (lật lại).
+
+`limits` canh bằng 54 clip của người ký 007, 012, 022: 1,15 × trung bình của mức chung và mức riêng từng từ (phân vị 75). Kiểm tra trên 54 clip của 3 người khác (006, 008, 018): 51 đạt, 1 được 84 điểm, 2 không chấm vì mất dấu tay. Đem chấm với từ khác (918 lượt): 63 lượt vẫn từ 85 điểm nếu chỉ so động tác, 0 lượt khi có thêm model nhận diện. 5 file webcam thật: 5/5 đạt đúng từ (91 đến 93 điểm). Chưa có dữ liệu người học cố ý ký sai, và chưa có người biết ngôn ngữ ký hiệu chấm đối chiếu.
+
+Thêm từ: cần điểm khớp của clip mẫu trích bằng MediaPipe Holistic web, qua `prepare()`, và vài clip của người khác để canh `limits`.
+
 Thay model: xuất `.keras` sang ONNX bằng tf2onnx (opset 17), đặt vào `model/`, sửa `file` và `labels` trong `model.json`. Nếu đầu vào đổi thì sửa `features.js` và tạo lại fixture. Model có GELU chính xác phải thay bằng `x * 0.5 * (1 + tf.math.erf(x / sqrt(2)))` lúc xuất, vì ONNX không có `Erfc`.
 
 Model là dữ liệu dẫn xuất từ VSL400: thỏa thuận mục 7 cho phép phát hành sau khi đánh giá rủi ro lộ dữ liệu, mục 5 yêu cầu trích dẫn. Model chỉ nhận điểm khớp và trả điểm cho 400 từ, không chứa video.
