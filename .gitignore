@@ -73,3 +73,7 @@ postgres-data/
 
 # Sample clips copied from static/ during the Vercel build
 /frontend/public/static/
+
+# Browser AI: vendor files are rebuilt; the served ONNX model must reach Vercel
+/frontend/public/assets/ai/vendor/
+!/frontend/public/assets/ai/model/*.onnx
