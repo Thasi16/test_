@@ -669,6 +669,7 @@
   "practice.ai.live.body": "Chưa thấy đủ hai vai",
   "practice.ai.live.ready": "Đã thấy vai. Đưa tay lên để thử",
   "practice.ai.live.hands": "Số bàn tay thấy được: {n}",
+  "practice.ai.live.speed": "{n} hình/giây ({device})",
   "practice.ai.result": "AI nhận ra: {word}.",
   "practice.ai.match": "Đúng từ đang luyện.",
   "practice.ai.different": "Chưa đúng từ đang luyện ({word}).",

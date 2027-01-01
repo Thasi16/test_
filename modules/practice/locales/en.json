@@ -95,6 +95,7 @@
   "practice.ai.live.body": "Both shoulders are not in view",
   "practice.ai.live.ready": "Shoulders in view. Raise your hands to try",
   "practice.ai.live.hands": "Hands in view: {n}",
+  "practice.ai.live.speed": "{n} frames/s ({device})",
   "practice.ai.result": "The AI recognized: {word}.",
   "practice.ai.match": "That is the sign you are practising.",
   "practice.ai.different": "That is not the sign you are practising ({word}).",

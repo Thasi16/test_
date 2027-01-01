@@ -83,6 +83,7 @@
     cameraTimer = null;
     const previousStream = stream;
     stream = null;
+    document.documentElement.classList.remove('is-camera-on');
     if (previousStream) previousStream.getTracks().forEach((track) => track.stop());
     camera.pause();
     camera.srcObject = null;
@@ -131,6 +132,7 @@
       clearTimeout(cameraTimer);
       cameraTimer = null;
       stream = incoming;
+      document.documentElement.classList.add('is-camera-on');
       camera.srcObject = incoming;
       camera.muted = true;
       camera.volume = 0;
@@ -307,6 +309,7 @@
   function aiClear() {
     aiStop();
     aiReady = false;
+    aiTimes = []; aiSpeed = '';
     aiOverlay.hidden = aiLive.hidden = aiProgress.hidden = true;
     if (tracker) tracker.leave();
     aiPaint();
@@ -319,12 +322,21 @@
     replayButton.textContent = SH.t('practice.score.replay.open');
   }
 
+  let aiTimes = [], aiSpeed = '', aiSpeedAt = 0;
   function aiPoints(points) {
     if (!stream) return;
+    const now = performance.now();
+    aiTimes = aiTimes.filter((time) => now - time < 1000);
+    aiTimes.push(now);
+    if (now - aiSpeedAt > 500) {
+      aiSpeedAt = now;
+      aiSpeed = ' · ' + SH.t('practice.ai.live.speed', { n: aiTimes.length, device: tracker.delegate });
+    }
     const shoulders = points[11][2] > 0.5 && points[12][2] > 0.5;
     const hands = (points[33][2] > 0) + (points[54][2] > 0);
     aiOverlay.hidden = aiLive.hidden = false;
-    aiLive.textContent = SH.t(!shoulders ? 'practice.ai.live.body' : hands ? 'practice.ai.live.hands' : 'practice.ai.live.ready', { n: hands });
+    const text = SH.t(!shoulders ? 'practice.ai.live.body' : hands ? 'practice.ai.live.hands' : 'practice.ai.live.ready', { n: hands }) + aiSpeed;
+    if (aiLive.textContent !== text) aiLive.textContent = text;
   }
 
   async function aiOpen() {

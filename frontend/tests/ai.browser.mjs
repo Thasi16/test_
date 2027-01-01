@@ -14,7 +14,7 @@ async function run(lang) {
     args: ["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${camera}`],
   });
   try {
-    const context = await browser.newContext({ viewport: { width: lang === "vi" ? 390 : 1440, height: 1000 }, permissions: ["camera"], reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: { width: lang === "vi" ? 390 : 1440, height: 1000 }, permissions: ["camera"] });
     await context.addInitScript(() => localStorage.setItem("signhearing_onboarding_v1", "skipped"));
     const page = await context.newPage();
     const sent = [], errors = [];
@@ -41,6 +41,8 @@ async function run(lang) {
     await page.locator("[data-camera]:visible").waitFor();
     await ready();
     await page.locator("[data-ai-overlay]:visible").waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => /\d+ (hình\/giây|frames\/s) \((GPU|CPU)\)/.test(document.querySelector("[data-ai-live]").textContent));
+    assert.deepEqual(await page.evaluate(() => document.getAnimations().filter((one) => one.effect.getTiming().iterations === Infinity).length), 0, "nothing else may animate while the AI tracks");
     await page.keyboard.press("Space");
     await page.locator("[data-ai-countdown]:visible").waitFor();
     await page.locator("[data-ai-recording]:visible").waitFor({ timeout: 6000 });
