@@ -64,7 +64,7 @@ for (const locale of ["vi", "en"]) {
   );
 }
 await mkdir(path.join(frontend, "public/assets"), { recursive: true });
-for (const name of ["logo-horizontal.png", "mascot.png"]) {
+for (const name of ["logo-horizontal.webp", "mascot.webp", "favicon.png"]) {
   await copyFile(
     path.join(root, "static/assets", name),
     path.join(frontend, "public/assets", name),

@@ -116,7 +116,7 @@ export function ImmersiveHero({ locale }: { locale: Locale }) {
           <div className="im-mascot-shadow" aria-hidden="true" />
           <Image
             className="im-hero-mascot"
-            src="/assets/mascot.png"
+            src="/assets/mascot.webp"
             alt={t["a11y.mascot"]}
             width={1351}
             height={1164}
@@ -430,7 +430,7 @@ export function EmotionalStage({ locale }: { locale: Locale }) {
           <StoryParallax>
             <div className="im-emotion-ring" aria-hidden="true" />
             <Image
-              src="/assets/mascot.png"
+              src="/assets/mascot.webp"
               width={1351}
               height={1164}
               alt=""
@@ -493,7 +493,7 @@ export function FinalInvitation({ locale }: { locale: Locale }) {
           <div className="im-invitation-art">
             <div aria-hidden="true" />
             <Image
-              src="/assets/mascot.png"
+              src="/assets/mascot.webp"
               width={1351}
               height={1164}
               alt=""

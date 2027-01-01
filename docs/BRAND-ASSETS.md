@@ -6,6 +6,11 @@ Nguồn: `mascot.jpg` do người dùng cung cấp. Giữ nguyên ảnh gốc l�
 | --- | --- | --- |
 | `static/assets/logo-horizontal.png` | 2172 × 724 | Header/footer, PNG RGBA trong suốt |
 | `static/assets/mascot.png` | 1351 × 1164 | Hero/banner/trang thông báo, PNG RGBA trong suốt |
+| `static/assets/logo-horizontal.webp` | 640 × 213 | Bản nén website đang dùng, tạo từ PNG cùng tên |
+| `static/assets/mascot.webp` | 960 × 827 | Bản nén website đang dùng, tạo từ PNG cùng tên |
+| `static/assets/favicon.png` | 64 × 64 | Biểu tượng tab trình duyệt |
+
+Hai file PNG là bản gốc để tạo lại ảnh nén, các trang không tải trực tiếp.
 
 Đã mở từng file bằng công cụ xem ảnh, kiểm tra không có slogan/chú thích/đường gạch của bảng tham chiếu; đã kiểm tra kênh alpha và hàng pixel đầu trong suốt. Asset là ảnh raster xử lý từ tham chiếu, không phải vector gốc.
 

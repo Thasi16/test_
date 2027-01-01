@@ -36,7 +36,7 @@ test("Vercel routes backend pages, API and media before the frontend catch-all",
   const cases = {
     "/": "frontend",
     "/features": "frontend",
-    "/assets/mascot.png": "frontend",
+    "/assets/mascot.webp": "frontend",
     "/_next/static/chunks/app.js": "frontend",
     "/unknown-page": "frontend",
     "/api/health": "backend",

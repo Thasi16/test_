@@ -737,7 +737,7 @@
       "source": {
         "relative_path": "Bà ngoại/000732.mp4",
         "sha256": "23c40db38014e84703f5f343f201189e77994330553c4d498da8d40f6a79f82a",
-        "web_sha256": "2863ad719f2ce5f9707e9b8c11c8cfd9b7fcd506c2230377f1eb490ef945a988",
+        "web_sha256": "26b2700b2841c46c9278e5df886311c7f429d7f44cf464aa14e73cd4b957421a",
         "web_codec": "h264"
       },
       "source_gloss": "Bà ngoại"
@@ -759,7 +759,7 @@
       "source": {
         "relative_path": "Bà nội/000728.mp4",
         "sha256": "a1c167a95bbd61b447e0c280e16fb5e63c7c391726a1b2c738a48cab907ec6b5",
-        "web_sha256": "fa660fa29f1011dbc43fb1829304506af77f0e74fc5eb187eca7660b973c0edd",
+        "web_sha256": "4eefa1b8ca29bb416d02f1a8050570f45ffdd59f587a29f1919276da2a4babfa",
         "web_codec": "h264"
       },
       "source_gloss": "Bà nội"
@@ -781,7 +781,7 @@
       "source": {
         "relative_path": "Bác/000010.mp4",
         "sha256": "829d680d7c5c5a9d513e3d1d3a15183a2e764da4205be658689f9511031a5e9e",
-        "web_sha256": "ff28105ee6f867973331c5761dffd1d3cabde2275762c712ca8cfed80c904369",
+        "web_sha256": "e63ab06c578e5e0e7866094538a3341012b5e1f1c87aad9390b2f0fd8abc5bfd",
         "web_codec": "h264"
       },
       "source_gloss": "Bác"
@@ -2251,7 +2251,7 @@
       "source": {
         "relative_path": "Ấm/000579.mp4",
         "sha256": "afec19a0e42b7dd270efe1ceee23c06828b450b584c24767ac8d3ed155aadd53",
-        "web_sha256": "a9a5eb539f712bd71d27ff79f7b0bedcf482801455f68db94889251c1a500085",
+        "web_sha256": "eb8fa3a43ab32e8685b74831418cbf97064ab8375638668e7142447a54b109ae",
         "web_codec": "h264"
       },
       "source_gloss": "Ấm"
@@ -2932,7 +2932,7 @@
         "directory": "data_fill",
         "relative_path": "uống/000736.mp4",
         "sha256": "26bded6f9868ba61c607a1e8360537d438bc398eca0eccd36b99ddcba4745e4a",
-        "web_sha256": "b5b07ce421d0a802351bfce1e55707cacab7a160876b7b8194af96b8d049ac08",
+        "web_sha256": "46144b591733344668ef2c823b453b45fd67cc952d9bbc17629df453792e3c7e",
         "web_codec": "h264"
       }
     },
@@ -2953,7 +2953,7 @@
       "source": {
         "relative_path": "Ăn/000734.mp4",
         "sha256": "07377898668dbcec088003424b125a319d33594ed078fe6c4d20dbf46f4867ce",
-        "web_sha256": "daa1bf4a5c6f85d61c259ff221346a997932c62591730c451ea1125f47358fac",
+        "web_sha256": "3294be02e66f1b56e3ad4ddea94773ad5fd2e85067d4d68462e5f79afa962054",
         "web_codec": "h264"
       },
       "source_gloss": "Ăn"
@@ -3017,7 +3017,7 @@
       "source": {
         "relative_path": "Ba lô/000300.mp4",
         "sha256": "c83731bc73a1b16c523eeb505f73e348e5f718bfaf78021afe7224293b74ef85",
-        "web_sha256": "ecbeafed95e4bbff3bc08066ba526faea29da758a9eefba721ebc9d1007cfb54",
+        "web_sha256": "5b34091a2dfb936eca8444e3aa133f21ba6a19e25ae485683de534a6766e10d6",
         "web_codec": "h264"
       },
       "source_gloss": "Ba lô"
@@ -3235,7 +3235,7 @@
       "source": {
         "relative_path": "Áo sơ mi/000334.mp4",
         "sha256": "67c6c23ffece6e4f07b5b1e73a17c280a3e5b1164e7cd0466f890c1971c2da4b",
-        "web_sha256": "cf282f561388942eef8948bfca1e752c01b570be481ba3d775e889f0ee28e69e",
+        "web_sha256": "2ce33ca880464fe1bb930b204bbf6dc4ae1918cd81fd614e8441137684b2bdf2",
         "web_codec": "h264"
       },
       "source_gloss": "Áo sơ mi"
@@ -3257,7 +3257,7 @@
       "source": {
         "relative_path": "Áo thun/000326.mp4",
         "sha256": "ca0d61adb9f999bb9dc97e28a5d40f79ef580ca925ba56e60c3b0769392a0ca8",
-        "web_sha256": "89de776db0e079f02d569db79ffb638c59391f3db4ec2e9074b469a21c343678",
+        "web_sha256": "7ece6f53b98ac08f7ea349425dabdb4feb77d5ef5e0403bb82b4430ff44e7aa7",
         "web_codec": "h264"
       },
       "source_gloss": "Áo thun"
@@ -3279,7 +3279,7 @@
       "source": {
         "relative_path": "Áo đầm/000338.mp4",
         "sha256": "f43e2a72bc95aa7e8187e6cdecdeac7b0a7d138f2f2d2580416137ed200e823b",
-        "web_sha256": "6ecf3417868ca443f4ac20a7ce900f0e677107a6c9b940745d2ceabf8748e17e",
+        "web_sha256": "1f9d9aeec45672b3d916cde64340243686f6b807b72bf04fbfd7a3899d3f0da8",
         "web_codec": "h264"
       },
       "source_gloss": "Áo đầm"
@@ -3876,7 +3876,7 @@
         "directory": "data_fill",
         "relative_path": "thức dậy/000450.mp4",
         "sha256": "43f7ec23bb8479d281cb1d9b4eff9af9d3ee9736462b3a3c3d393002dd7b0e0f",
-        "web_sha256": "f15ad3efbf4a6ba25b31e64c238114bb896e9a3b42c73c2df1e7b334b53ac296",
+        "web_sha256": "7e9c58ed5f482d209bfa51e8327fafbc98bcfa41c8b6659f7895f5ab8e933695",
         "web_codec": "h264"
       }
     },
@@ -4261,7 +4261,7 @@
       "source": {
         "relative_path": "Bác sĩ/000365.mp4",
         "sha256": "7e882962b216e8482249e3f0271c18fabf53d5cca4bc7cb1d4dab7be3cd2f7b8",
-        "web_sha256": "8e061c7c0b9720c5acb278efb48f63ca946cf27dabf93eefd27aafbc5d3e3771",
+        "web_sha256": "687b1b366d0f6ac2e1ce681f4ad10bf9e1bf41e9a1e03f9d4b1f38771d806e26",
         "web_codec": "h264"
       },
       "source_gloss": "Bác sĩ"
@@ -4311,7 +4311,7 @@
       "source": {
         "relative_path": "Bận/000758.mp4",
         "sha256": "4b54db256364e56c2eca74e78bc9c16f8634bcb87cf0fe707fcb2e038e7288d0",
-        "web_sha256": "9b6cecf4d29d4cc4b48ecbcdf8c4cabfe1bb01aedeabe50f167caa1e8f6a6983",
+        "web_sha256": "18b698e3333bca41e2fc6b0a40dbf2e5dc9dcd958343ab461c17ed047b5206f3",
         "web_codec": "h264"
       },
       "source_gloss": "Bận"
@@ -4628,7 +4628,7 @@
         "directory": "data_fill",
         "relative_path": "nhà/000074.mp4",
         "sha256": "39ac2926146142bab7a9ce3f6b0d04fa1e98fd1db804255b2f07b98d521fb2c8",
-        "web_sha256": "3380df537d7123446b3e5925139e585b2ca9fa58fe3c9b349cf1d93526a2374e",
+        "web_sha256": "db8fab21080a627111f8323976bf4b161e3af17c85b3e9aeaa1b4dbba5051228",
         "web_codec": "h264"
       }
     },
@@ -4761,7 +4761,7 @@
       "source": {
         "relative_path": "Anh/000000.mp4",
         "sha256": "d124b2f15b22b1d1a15fee1667e171ead509963ec98c2176da6b6e96cd581ce2",
-        "web_sha256": "3e5cbe3805e4df925d19bbf91fb063f308308d9b511b6fcf0eef17bd443db866",
+        "web_sha256": "67f24d9841f65fac3cb66751ff481013fc8d769aa234c03d20ac48d23b0a62fd",
         "web_codec": "h264"
       },
       "source_gloss": "Anh"
@@ -5036,7 +5036,7 @@
         "directory": "data_fill",
         "relative_path": "xe đạp/000410.mp4",
         "sha256": "acedeb09e50bd740d942c6cc82ff1f7551e4429077e9e03a938ada7adeacd4cf",
-        "web_sha256": "53979d9739a835f43f60849ecf8841a8d9ed57c135cb89497c6041424d5a389a",
+        "web_sha256": "9b4f45f03494aa955da67674c5fe4c0a18db58fcd7a1853ba411f37805283362",
         "web_codec": "h264"
       }
     },
@@ -5058,7 +5058,7 @@
         "directory": "data_fill",
         "relative_path": "ô tô/000402.mp4",
         "sha256": "2fa8b4090e9da17c845ebb11baf584a31de2c5d785efa810a6e1b960dc5a36fc",
-        "web_sha256": "d03f56fb672602a0722c0d6ce634490500ca5d25daf61b4fe3fb83ca92485dda",
+        "web_sha256": "5e248450a4d6a66414ef5bb6fbeb7126e76c70ffa09cadd0f1b8e279971efa90",
         "web_codec": "h264"
       }
     },
@@ -5878,7 +5878,7 @@
         "directory": "data_fill",
         "relative_path": "khóc/000744.mp4",
         "sha256": "fd5d9c91f6ba383a474cc2e9029e1eea0fe33212e6e4ed05ab99b738627f93d3",
-        "web_sha256": "fa9e9c922da470624d2fb3c4edae41eee30f4b53d50534aabc03692724146fcb",
+        "web_sha256": "fce6131033a814b63868bca14973ecfc439f553caed7fb347caec0e2a7322bca",
         "web_codec": "h264"
       }
     },

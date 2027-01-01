@@ -22,7 +22,7 @@ def context(request):
               'progress.sample.lessons': ','.join(str(lesson['id']) for lesson in c.open_lessons() if lesson['status'] == 'sample')}
     for section in ('calendar', 'practice', 'quiz', 'seen'):
         values[f'progress.empty.{section}.html'] = (
-            '<div class="sh-empty"><img src="/static/assets/mascot.png" width="96" height="83" alt="">'
+            '<div class="sh-empty"><img src="/static/assets/mascot.webp" width="96" height="83" alt="">'
             f'<p>{esc(t[f"progress.empty.{section}"])}</p>'
             f'<a class="sh-chip" href="{esc(request.url("/app/courses"))}">{esc(t["progress.courses"])}</a></div>')
     return values
