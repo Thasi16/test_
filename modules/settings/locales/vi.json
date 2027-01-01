@@ -29,7 +29,7 @@
   "settings.delete.success": "Đã xóa tiến độ và danh sách yêu thích. Các bài học đã trở về trạng thái Chưa học.",
   "settings.nojs": "Bật JavaScript để xem tóm tắt, tải hoặc xóa dữ liệu đã lưu trong trình duyệt. Bạn vẫn có thể đổi ngôn ngữ và đọc thông tin trên trang này.",
   "settings.camera.title": "Camera",
-  "settings.camera.note": "Camera làm gương khi Tự luyện, chỉ bật khi bạn chọn và tắt khi rời phiên. Không ghi hình, thu âm hay gửi hình ảnh.",
+  "settings.camera.note": "Camera dùng khi Tự luyện, chỉ bật khi bạn chọn và tắt khi rời phiên. AI xử lý hình ngay trên máy bạn: không thu âm, không lưu, không gửi hình đi đâu.",
   "settings.camera.permission.granted": "Quyền camera: Đã cho phép. Camera không được bật trên trang cài đặt.",
   "settings.camera.permission.denied": "Quyền camera: Đang bị chặn. Bạn có thể mở lại quyền theo hướng dẫn bên dưới.",
   "settings.camera.permission.prompt": "Quyền camera: Chưa quyết định. Trình duyệt sẽ hỏi khi bạn bấm Bật camera trong phần Tự luyện.",

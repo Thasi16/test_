@@ -8,14 +8,15 @@
       <div class="practice-stage">{{practice.reference.html}}</div>
       {{practice.video_controls.html}}
     </section>
-    <section class="sh-card practice-panel" data-ai data-ai-supported="{{practice.ai.supported}}" aria-labelledby="practice-camera-title">
+    <section class="sh-card practice-panel" data-ai data-ai-supported="{{practice.ai.supported}}" data-ai-scored="{{practice.ai.scored_sign}}" data-ai-gloss="{{practice.ai.gloss}}" aria-labelledby="practice-camera-title">
       <header class="practice-panel-head">
         <h2 id="practice-camera-title">{{practice.camera.title}}</h2>
         <span class="practice-camera-live" data-camera-live hidden><span aria-hidden="true"></span>{{practice.camera.live}}</span>
       </header>
       <div class="practice-stage practice-mirror-stage">
         <video class="practice-is-mirrored" data-camera muted playsinline autoplay hidden aria-label="{{practice.camera.label}}"></video>
-        <div class="practice-camera-guide" data-camera-guide aria-hidden="true" hidden></div>
+        <canvas class="practice-ai-overlay practice-is-mirrored" data-ai-overlay aria-hidden="true" hidden></canvas>
+        <span class="practice-ai-live" data-ai-live aria-hidden="true" hidden></span>
         <div class="practice-camera-off" data-camera-off>
           <strong>{{practice.camera.off.title}}</strong>
           <p>{{practice.camera.privacy}}</p>
@@ -31,11 +32,35 @@
         <button class="button button-outline" type="button" data-ai-record disabled aria-describedby="practice-record-notice">{{practice.ai.record}}</button>
         <button class="sh-chip" type="button" data-mirror aria-pressed="true" disabled>{{practice.camera.mirror}}</button>
       </div>
-      <p class="practice-camera-status" id="practice-record-notice">{{practice.ai.initial}}</p>
+      <p class="practice-camera-status" id="practice-record-notice">{{practice.ai.note}}</p>
+      <progress class="practice-ai-progress" data-ai-progress max="1" value="0" aria-label="{{practice.ai.progress}}" hidden></progress>
       <p class="practice-camera-status" data-ai-status role="status" aria-live="polite"></p>
-      <div class="practice-result" data-ai-result role="status" aria-live="polite" hidden></div>
+      <div class="practice-result" data-ai-result role="status" aria-live="polite" hidden><strong data-ai-answer></strong><p data-ai-others></p><p data-ai-tip></p></div>
     </section>
   </div>
+  <section class="sh-card practice-score" data-ai-score aria-labelledby="practice-score-title" hidden>
+    <div class="practice-score-total">
+      <h2 id="practice-score-title">{{practice.score.title}}</h2>
+      <strong data-score-total></strong>
+      <span data-score-verdict></span>
+    </div>
+    <div>
+      <h3>{{practice.score.parts}}</h3>
+      <dl data-score-parts></dl>
+      <h3>{{practice.score.fingers}}</h3>
+      <dl data-score-fingers></dl>
+    </div>
+    <div class="practice-score-notes">
+      <h3>{{practice.score.notes}}</h3>
+      <ul data-score-notes></ul>
+      <p>{{practice.score.beta}}</p>
+      <button class="button button-outline" type="button" data-score-replay aria-expanded="false">{{practice.score.replay.open}}</button>
+      <div data-score-compare hidden>
+        <canvas class="practice-score-canvas" data-score-canvas width="640" height="480" role="img" aria-label="{{practice.score.replay.label}}"></canvas>
+        <p><span class="practice-key practice-key-sample" aria-hidden="true"></span>{{practice.score.replay.sample}} <span class="practice-key practice-key-you" aria-hidden="true"></span>{{practice.score.replay.you}}</p>
+      </div>
+    </div>
+  </section>
   <noscript><p class="practice-no-js">{{practice.no_js}}</p></noscript>
   <div class="practice-round-controls" data-round-controls hidden>
     <label><input type="checkbox" data-countdown-enabled checked> {{practice.countdown.enable}}</label>

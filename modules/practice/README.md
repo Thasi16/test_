@@ -1,19 +1,14 @@
-# Module `practice` — Tự luyện và SiFormer (`/app/practice`, `/app/practice/{slug}`)
+# Module `practice` — Tự luyện và AI (`/app/practice`, `/app/practice/{slug}`)
 
-Người học đặt video mẫu cạnh **gương camera**, tự so sánh và tự đánh dấu; một số từ hỗ trợ dự đoán tùy chọn bằng SiFormer.
+Người học đặt video mẫu cạnh **gương camera**, tự so sánh và tự đánh dấu; 400 từ có AI nhận diện, một số từ có chấm điểm.
 
 **Độ khó:** khó nhất (camera) · **Phụ thuộc:** shell.
 
-## Nhận diện SiFormer tùy chọn
+## AI trong trình duyệt
 
-Trang `/app/practice/{slug}` có nút ghi hình và nhận diện bằng SiFormer
-CPU. Chỉ những từ khớp chính xác với 100 nhãn checkpoint mới được bật AI.
-Camera gương không tự ghi/gửi. Nút Ghi hình đếm ngược ba giây, lấy 30 ảnh ở 13 FPS rồi gửi để nhận diện;
-thông báo cạnh nút giải thích rõ việc gửi. Kết quả không tự ghi vào lịch sử checklist.
-
-Xem [audit, bảo mật, kết quả thật và hướng dẫn chạy](../../ai_inference/README.md).
-Các bảo đảm không gửi ảnh của phần gương/checklist dưới đây áp dụng khi không
-chủ động dùng phần AI. Test browser AI riêng nằm ở `frontend/tests/ai.browser.mjs`.
+Bật camera thì trang mở AI từ `/assets/ai/engine.js` (MediaPipe và model ONNX 400 từ) ngay trên máy người học. Hình camera không lưu và không gửi đi.
+Ghi hình hoặc phím Space: đếm ngược 3 giây, ghi 4 giây, rồi nhận diện. Từ có trong `scored` của `data/ai-labels.json` được chấm điểm theo video mẫu; từ khác chỉ nhận diện; từ không có trong `recognized` thì camera chỉ làm gương.
+Kết quả AI không ghi vào lịch sử checklist. Chi tiết: [AI trong trình duyệt](../../docs/AI-TRONG-TRINH-DUYET.md). Test: `frontend/tests/ai.browser.mjs`.
 
 ## File của bạn
 `page.html` (chọn ký hiệu), `session.html` (phiên luyện), `view.py` (đã kiểm tra slug → 404), `style.css`, `script.js`, `locales/*.json` (key `practice.*`).
@@ -25,7 +20,7 @@ chủ động dùng phần AI. Test browser AI riêng nằm ở `frontend/tests/
 - Trái: video mẫu (hoặc placeholder), tốc độ chậm, lặp.
 - Phải: **gương camera**. Chỉ bật khi người dùng bấm “Bật camera” (không tự bật). Hiển thị lật gương mặc định, nút tắt camera. Dừng track khi rời trang (`pagehide`).
 - Xử lý lỗi: từ chối quyền (`NotAllowedError`), không có camera (`NotFoundError`), trình duyệt không hỗ trợ → thông báo + vẫn luyện được bằng gương thật. Không spinner vô hạn.
-- Chỉ ghi và gửi video khi chọn Ghi hình; không thu âm.
+- Không thu âm, không gửi hình camera đi.
 - Đếm ngược 3-2-1 (tùy chọn) rồi người học làm ký hiệu.
 - Checklist tự đánh giá 5 thông số (hình dạng tay, vị trí, hướng lòng bàn tay, chuyển động, nét mặt) → “Lưu lượt luyện” → `SH.store.addPractice(slug, {handshape:true,...})`.
 - Lịch sử lượt luyện của ký hiệu này (`SH.store.practiceLog()` lọc theo slug); “Thử lại”, “Ký hiệu tiếp theo”.
@@ -35,12 +30,12 @@ chủ động dùng phần AI. Test browser AI riêng nằm ở `frontend/tests/
 `navigator.mediaDevices.getUserMedia({video:true, audio:false})` cần `localhost` hoặc HTTPS. CSP đã cho `media-src 'self' blob:`. Gán stream bằng `video.srcObject`.
 
 ## Xong khi
-Chạy được trên Chrome/Edge laptop; từ chối camera không làm kẹt trang; chỉ gửi video sau khi chọn Ghi hình; VI/EN đủ.
+Chạy được trên Chrome/Edge laptop; từ chối camera không làm kẹt trang; không gửi hình camera; VI/EN đủ.
 
 ## Triển khai
 
 - Danh sách bài đang mở và ký hiệu render trên server. Bộ video người dùng đã nhập nằm trong nhóm riêng, không gán thêm bài học. Các bộ lọc và số lượt lấy từ `SH.store`, cập nhật khi có `sh:store`.
-- Hai vùng video/gương có cùng kích thước 16:9 trên laptop. Video thiếu hoặc phát lỗi trở về thông báo của shell. Video có sẵn hỗ trợ tốc độ 0.5×/0.75×/1× và lặp, luôn tắt âm thanh.
+- Video mẫu vuông, camera 16:9, cao bằng nhau trên laptop. Video thiếu hoặc phát lỗi trở về thông báo của shell. Video có sẵn hỗ trợ tốc độ 0.5×/0.75×/1× và lặp, luôn tắt âm thanh.
 - Chỉ nút Bật camera mới gọi `getUserMedia`, luôn `audio: false`. Gương lật mặc định; nhãn camera đang bật cố định trên màn hình kể cả khi cuộn.
 - Tắt camera, `pagehide` và chuyển trang sang ẩn đều dừng tất cả track. Yêu cầu quyền có thể hủy và hết thời gian chờ sau 15 giây; nếu stream đến muộn sau khi hủy/rời trang, track bị dừng ngay.
 - Có thông báo riêng cho từ chối quyền, thiếu camera, camera bận, không hỗ trợ, địa chỉ không an toàn và lỗi khác. Checklist vẫn sử dụng được khi camera lỗi.

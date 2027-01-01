@@ -17,6 +17,7 @@ FILES = (
     "404.html",
     "data/curriculum.json",
     "data/siformer-labels.json",
+    "data/ai-labels.json",
 )
 DIRECTORIES = ("app_shell", "modules", "partials", "locales", "static")
 

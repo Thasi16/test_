@@ -46,7 +46,6 @@
   const find = (selector) => session.querySelector(selector);
   const slug = session.dataset.slug;
   const camera = find('[data-camera]');
-  const cameraGuide = find('[data-camera-guide]');
   const startCamera = find('[data-camera-start]');
   const stopButton = find('[data-camera-stop]');
   const mirrorButton = find('[data-mirror]');
@@ -62,17 +61,6 @@
   let countdownTimer = null;
   let leaving = false;
   let practiceId = crypto.randomUUID();
-
-  function updateCameraGuide() {
-    if (!stream || !camera.videoWidth || !camera.videoHeight) { cameraGuide.hidden = true; return; }
-    const box = camera.parentElement.getBoundingClientRect();
-    const scale = Math.min(box.width / camera.videoWidth, box.height / camera.videoHeight);
-    const side = Math.min(camera.videoWidth, camera.videoHeight) * scale;
-    cameraGuide.style.width = cameraGuide.style.height = side + 'px';
-    cameraGuide.hidden = false;
-  }
-  window.addEventListener('resize', updateCameraGuide);
-  camera.addEventListener('loadedmetadata', updateCameraGuide);
 
   function cancelCountdown() {
     clearTimeout(countdownTimer);
@@ -95,7 +83,6 @@
     cameraTimer = null;
     const previousStream = stream;
     stream = null;
-    cameraGuide.hidden = true;
     if (previousStream) previousStream.getTracks().forEach((track) => track.stop());
     camera.pause();
     camera.srcObject = null;
@@ -108,7 +95,7 @@
     stopButton.textContent = SH.t('practice.camera.stop');
     mirrorButton.disabled = true;
     aiPaint();
-    if (ai.dataset.aiSupported === 'true') aiStatus.textContent = '';
+    aiStatus.textContent = '';
     cameraStatus.textContent = SH.t(message);
   }
 
@@ -135,7 +122,7 @@
     }, 15000);
     try {
       const incoming = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480 }, audio: false,
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: false,
       });
       if (currentRequest !== requestId || leaving || document.hidden) {
         incoming.getTracks().forEach((track) => track.stop());
@@ -159,7 +146,9 @@
         if (stream === incoming) stopCamera('practice.camera.ended');
       }));
       await camera.play();
-      updateCameraGuide();
+      if (stream !== incoming) return;
+      camera.parentElement.style.aspectRatio = String(Math.max(camera.videoWidth / camera.videoHeight, 0.75));
+      aiOpen();
     } catch (error) {
       if (currentRequest === requestId) stopCamera(cameraError(error));
     }
@@ -167,6 +156,7 @@
   stopButton.addEventListener('click', () => stopCamera());
   mirrorButton.addEventListener('click', () => {
     const mirrored = camera.classList.toggle('practice-is-mirrored');
+    aiOverlay.classList.toggle('practice-is-mirrored', mirrored);
     mirrorButton.setAttribute('aria-pressed', String(mirrored));
   });
 
@@ -281,114 +271,214 @@
     if (reference.error) missingReference();
   }
 
-  // Clicking record explicitly starts a three-second recording and sends it for recognition.
+  // AI chạy trong trình duyệt (frontend/public/assets/ai): hình camera không rời máy người học.
+  // Bật camera thì mở AI và vẽ khung xương; Ghi hình mới nhận diện và chấm điểm.
   const ai = find('[data-ai]');
+  const aiSupported = ai.dataset.aiSupported === 'true';
+  const aiOverlay = find('[data-ai-overlay]');
+  const aiLive = find('[data-ai-live]');
+  const aiProgress = find('[data-ai-progress]');
   const aiStatus = find('[data-ai-status]');
   const aiResult = find('[data-ai-result]');
   const aiRecord = find('[data-ai-record]');
   const aiCountdown = find('[data-ai-countdown]');
   const aiCountdownNumber = find('[data-ai-countdown-number]');
   const aiRecording = find('[data-ai-recording]');
-  let aiAbort = null, aiTimer = null, aiBusy = false, aiGeneration = 0;
+  const score = find('[data-ai-score]');
+  const replayButton = find('[data-score-replay]');
+  const aiLang = SH.locale === 'en' ? 'en' : 'vi';
+  let aiParts = null, tracker = null, samples = null;
+  let aiReady = false, aiBusy = false, aiWaiting = false, aiGeneration = 0, graded = null, stopReplay = () => {};
+  const megabytes = (bytes) => (bytes / 1e6).toFixed(0);
+  const aiSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
   function aiPaint() {
-    aiRecord.disabled = aiBusy || !stream || !stream.active || ai.dataset.aiSupported !== 'true';
-    mirrorButton.disabled = aiBusy || !stream || !stream.active;
+    aiRecord.hidden = !aiSupported;
+    aiRecord.disabled = aiBusy || !aiReady || !stream || !stream.active;
+    mirrorButton.disabled = !stream || !stream.active;
   }
-  function aiClear() {
+  function aiStop() {
     aiGeneration += 1;
-    if (aiAbort) aiAbort.abort();
-    aiAbort = null;
-    clearTimeout(aiTimer);
-    aiCountdown.hidden = true;
-    aiRecording.hidden = true;
-    aiBusy = false;
+    aiCountdown.hidden = aiRecording.hidden = true;
+    aiBusy = aiWaiting = false;
     aiPaint();
   }
-  if (ai.dataset.aiSupported !== 'true') aiStatus.textContent = SH.t('practice.ai.unsupported');
-  aiRecord.addEventListener('click', () => {
-    if (aiBusy || ai.dataset.aiSupported !== 'true') return;
-    if (!stream || !stream.active) { aiStatus.textContent = SH.t('practice.ai.need_camera'); return; }
-    aiClear(); cancelCountdown(); aiBusy = true; aiPaint(); aiResult.hidden = true;
-    const generation = aiGeneration;
-    aiCountdown.hidden = false;
-    aiStatus.textContent = SH.t('practice.ai.prepare');
-    let remaining = 3;
-    async function prepare() {
-      if (!stream || !stream.active) { aiClear(); return; }
-      if (remaining > 0) {
-        aiCountdownNumber.textContent = String(remaining--);
-        aiTimer = setTimeout(prepare, 1000);
-        return;
-      }
-      aiCountdown.hidden = true;
-      aiRecording.hidden = false;
-      try {
-        const vw = camera.videoWidth, vh = camera.videoHeight, side = Math.min(vw, vh), out = Math.min(side, 480);
-        if (!out || camera.readyState < 2) throw new Error('camera_unavailable');
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = out;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('camera_unavailable');
-        if (!camera.classList.contains('practice-is-mirrored')) ctx.setTransform(-1, 0, 0, 1, out, 0);
-        const frames = [], start = performance.now();
-        aiStatus.textContent = SH.t('practice.ai.recording');
-        for (let i = 0; i < 30; i++) {
-          const wait = start + i * 1000 / 13 - performance.now();
-          if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-          if (generation !== aiGeneration) return;
-          if (!stream || !stream.active || !camera.videoWidth || camera.readyState < 2) throw new Error('camera_unavailable');
-          ctx.drawImage(camera, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, out, out);
-          frames.push(canvas.toDataURL('image/jpeg', 0.92));
-        }
-        aiRecording.hidden = true;
-        sendRecording(frames);
-      } catch (error) { aiClear(); aiStatus.textContent = SH.t('practice.ai.record_unavailable'); }
-    }
-    prepare();
-  });
-  async function sendRecording(frames) {
-    aiBusy = true; aiPaint(); aiResult.hidden = true;
-    aiStatus.textContent = SH.t('practice.ai.running');
-    const abort = new AbortController(); aiAbort = abort;
-    const timer = setTimeout(() => abort.abort(), 60000);
+  // Tắt camera: bỏ lượt đang ghi, giữ AI đã mở để lần bật sau nhanh hơn.
+  function aiClear() {
+    aiStop();
+    aiReady = false;
+    aiOverlay.hidden = aiLive.hidden = aiProgress.hidden = true;
+    if (tracker) tracker.leave();
+    aiPaint();
+  }
+  function hideResult() {
+    stopReplay();
+    graded = null;
+    aiResult.hidden = score.hidden = find('[data-score-compare]').hidden = true;
+    replayButton.setAttribute('aria-expanded', 'false');
+    replayButton.textContent = SH.t('practice.score.replay.open');
+  }
+
+  function aiPoints(points) {
+    if (!stream) return;
+    const shoulders = points[11][2] > 0.5 && points[12][2] > 0.5;
+    const hands = (points[33][2] > 0) + (points[54][2] > 0);
+    aiOverlay.hidden = aiLive.hidden = false;
+    aiLive.textContent = SH.t(!shoulders ? 'practice.ai.live.body' : hands ? 'practice.ai.live.hands' : 'practice.ai.live.ready', { n: hands });
+  }
+
+  async function aiOpen() {
+    if (!aiSupported) return;
+    const current = stream;
+    aiStatus.textContent = SH.t('practice.ai.opening');
     try {
-      const auth = await fetch('/api/ai/token', { method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug }), signal: abort.signal });
-      const config = await auth.json();
-      if (!auth.ok) throw new Error(config.error?.code || 'ai_unavailable');
-      if (abort.signal.aborted) return;
-      const response = await fetch(config.endpoint, { method: 'POST', credentials: 'omit',
-        headers: { 'Authorization': 'Bearer ' + config.token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ frames }), signal: abort.signal, redirect: 'error', referrerPolicy: 'no-referrer' });
-      const result = await response.json();
-      if (!response.ok || result.success !== true) throw new Error(result.error?.code || 'ai_unavailable');
-      if (abort.signal.aborted) return;
-      if (typeof result.predicted_gloss !== 'string' || !Number.isFinite(result.confidence) || result.confidence < 0 || result.confidence > 1) throw new Error('ai_unavailable');
-      aiResult.textContent = SH.t('practice.ai.result', { word: result.predicted_gloss,
-        confidence: (result.confidence * 100).toFixed(1), ms: Math.round(result.total_request_time_ms) })
-        + ' ' + SH.t(result.matches_expected ? 'practice.ai.match' : 'practice.ai.different');
-      aiResult.hidden = false;
-      aiStatus.textContent = SH.t('practice.ai.done');
+      aiParts = aiParts || await Promise.all(['engine', 'score', 'replay'].map((name) => import('/assets/ai/' + name + '.js')))
+        .then(([engine, scoring, replay]) => ({ ...engine, ...scoring, ...replay }));
+      tracker = tracker || aiParts.createTracker({ camera, overlay: aiOverlay, on: {
+        progress(received, total) {
+          if (!stream) return;
+          aiProgress.hidden = false;
+          aiProgress.value = received / total;
+          aiStatus.textContent = SH.t('practice.ai.downloading', { n: megabytes(received), total: megabytes(total) });
+        },
+        points: aiPoints,
+        result: aiShow,
+        error() { aiStop(); aiStatus.textContent = SH.t('practice.ai.retry'); },
+        switching() { aiStop(); aiReady = false; aiPaint(); aiStatus.textContent = SH.t('practice.ai.switching'); },
+        switched() { if (!stream) return; aiReady = true; aiPaint(); aiStatus.textContent = SH.t('practice.ai.ready'); },
+        failed() { aiClear(); aiStatus.textContent = SH.t('practice.ai.failed'); },
+      } });
+      const loadSamples = async () => {
+        if (samples || ai.dataset.aiScored !== 'true') return;
+        const response = await fetch('/assets/ai/model/samples.json', { cache: 'no-cache' });
+        if (!response.ok) throw new Error('download_failed');
+        samples = await response.json();
+      };
+      await Promise.all([tracker.load(), loadSamples()]);
+      if (!current || current !== stream) return;
+      aiProgress.hidden = true;
+      tracker.watch(stream);
+      aiReady = true;
+      aiPaint();
+      aiStatus.textContent = SH.t('practice.ai.ready');
     } catch (error) {
-      if (aiAbort !== abort) return;
-      const code = error.message;
-      const key = ['invalid_video', 'unsupported_video', 'video_too_large', 'no_landmarks'].includes(code) ? 'invalid'
-        : ['inference_busy', 'rate_limited'].includes(code) ? 'busy'
-        : code === 'ai_sign_unsupported' ? 'unsupported' : error.name === 'AbortError' || code === 'request_timeout' ? 'timeout' : 'offline';
-      aiStatus.textContent = SH.t('practice.ai.' + key);
-    } finally {
-      clearTimeout(timer);
-      if (aiAbort === abort) { aiAbort = null; aiBusy = false; aiPaint(); }
+      console.warn('Browser AI:', error);
+      if (!current || current !== stream) return;
+      aiProgress.hidden = true;
+      aiStatus.textContent = SH.t('practice.ai.failed');
     }
   }
 
+  aiRecord.addEventListener('click', async () => {
+    if (aiRecord.disabled) return;
+    aiStop(); cancelCountdown(); hideResult();
+    aiBusy = true; aiPaint();
+    const generation = aiGeneration;
+    aiCountdown.hidden = false;
+    aiStatus.textContent = SH.t('practice.ai.prepare');
+    for (const number of [3, 2, 1]) {
+      aiCountdownNumber.textContent = String(number);
+      await aiSleep(1000);
+      if (generation !== aiGeneration) return;
+    }
+    aiCountdown.hidden = true;
+    aiRecording.hidden = false;
+    aiStatus.textContent = SH.t('practice.ai.recording', { n: aiParts.SECONDS });
+    tracker.begin();
+    await aiSleep(aiParts.SECONDS * 1000);
+    if (generation !== aiGeneration) return;
+    aiRecording.hidden = true;
+    aiWaiting = true;
+    tracker.finish();
+    aiStatus.textContent = SH.t('practice.ai.running');
+  });
+
+  const percent = (value) => new Intl.NumberFormat(aiLang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value) + '%';
+  function scoreRows(target, rows) {
+    target.replaceChildren(...rows.flatMap(([name, value]) => {
+      const term = document.createElement('dt'), detail = document.createElement('dd');
+      term.textContent = name;
+      detail.textContent = percent(value);
+      detail.className = value < aiParts.PASS ? 'is-low' : 'is-good';
+      return [term, detail];
+    }));
+  }
+
+  function aiShow(result) {
+    if (!aiWaiting) return;
+    aiStop();
+    const same = (a, b) => a.normalize('NFC') === b.normalize('NFC');
+    const text = ({ word, probability }) => word + ' (' + Math.round(probability * 100) + '%)';
+    const [first, ...others] = result.best, sure = first.probability >= 0.5, target = ai.dataset.aiGloss;
+    const match = sure && same(first.word, target);
+    aiResult.classList.toggle('is-match', match);
+    find('[data-ai-answer]').textContent = sure
+      ? SH.t('practice.ai.result', { word: text(first) }) + ' ' + SH.t(match ? 'practice.ai.match' : 'practice.ai.different', { word: target })
+      : SH.t('practice.ai.unsure');
+    const rest = (sure ? others : result.best).filter(({ probability }) => probability >= 0.05);
+    find('[data-ai-others]').textContent = match || !rest.length ? '' : SH.t('practice.ai.others', { words: rest.map(text).join(', ') });
+    const advice = aiParts.adviceFor(result);
+    find('[data-ai-tip]').textContent = advice ? SH.t('practice.ai.tip.' + advice) : '';
+    aiResult.hidden = false;
+    aiStatus.textContent = SH.t('practice.ai.done');
+    const sign = samples && samples.signs.find((item) => item.slug === slug);
+    if (sign) showScore(sign, result);
+  }
+
+  function showScore(sign, result) {
+    const value = aiParts.grade(sign, aiParts.prepare(result.points), result.best[0], aiLang);
+    if (value.problem) { find('[data-ai-tip]').textContent = value.problem; return; }
+    graded = { ...value, sign };
+    // Điểm đạt mà nhận diện chưa chắc thì nói rõ cả hai, tránh hai câu trái nhau.
+    if (value.passed && result.best[0].probability < 0.5) find('[data-ai-answer]').textContent = SH.t('practice.ai.unsure_passed');
+    score.classList.toggle('is-passed', value.passed);
+    find('[data-score-total]').textContent = percent(value.total);
+    find('[data-score-verdict]').textContent = SH.t(value.passed ? 'practice.score.passed' : value.other ? 'practice.score.other' : 'practice.score.failed', { n: aiParts.PASS });
+    scoreRows(find('[data-score-parts]'), [[SH.t('practice.score.hand'), value.hand], [SH.t('practice.score.position'), value.position]]);
+    scoreRows(find('[data-score-fingers]'), aiParts.fingerNames(aiLang).map((name, i) => [name, value.fingers[i]]));
+    find('[data-score-notes]').replaceChildren(...value.notes.map((note) => {
+      const item = document.createElement('li');
+      item.textContent = note;
+      return item;
+    }));
+    score.hidden = false;
+  }
+
+  replayButton.addEventListener('click', () => {
+    const compare = find('[data-score-compare]'), open = compare.hidden;
+    stopReplay();
+    compare.hidden = !open;
+    replayButton.setAttribute('aria-expanded', String(open));
+    replayButton.textContent = SH.t(open ? 'practice.score.replay.close' : 'practice.score.replay.open');
+    if (open && graded) stopReplay = aiParts.playReplay(find('[data-score-canvas]'), graded, samples.fps);
+  });
+
+  // Phím Space bật camera rồi ghi hình; đang gõ chữ hoặc đang chọn nút khác thì giữ nguyên.
+  document.addEventListener('keydown', (event) => {
+    if (!aiSupported || event.code !== 'Space' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    const main = stream ? aiRecord : startCamera;
+    const control = event.target.closest('input, textarea, select, video, button, a, summary, [role="button"], [contenteditable]');
+    if (control && control !== main) return;
+    event.preventDefault();
+    if (event.repeat || main.disabled) return;
+    if (control) control.blur(); // nhả phím không bấm nút thêm lần nữa
+    main.click();
+    camera.parentElement.scrollIntoView({ block: 'nearest' });
+  });
+  // Bấm chuột xong thì bỏ chọn nút, để Space sau đó là ghi hình.
+  session.addEventListener('click', (event) => {
+    const button = event.detail && event.target.closest('button');
+    if (button) button.blur();
+  });
+  aiPaint();
+
   function suspend() {
-    aiClear();
     stopCamera();
     cancelCountdown();
     if (reference) reference.pause();
   }
-  window.addEventListener('pagehide', () => { leaving = true; suspend(); });
+  window.addEventListener('pagehide', () => { leaving = true; suspend(); stopReplay(); if (tracker) tracker.close(); });
   window.addEventListener('pageshow', () => { leaving = false; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
   find('[data-camera-controls]').hidden = false;

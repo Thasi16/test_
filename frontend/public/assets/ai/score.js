@@ -3,8 +3,49 @@
 import { restHiddenArm, shoulderWidth, shrinkNearHands } from "./features.js";
 
 export const PASS = 85;
-export const FINGERS = ["Ngón cái", "Ngón trỏ", "Ngón giữa", "Ngón áp út", "Ngón út"];
-const HANDS = ["tay trái", "tay phải"];
+const TEXT = {
+  vi: {
+    fingers: ["Ngón cái", "Ngón trỏ", "Ngón giữa", "Ngón áp út", "Ngón út"],
+    hands: ["tay trái", "tay phải"], and: " và ", signingHand: "bàn tay đang ký",
+    vertical: (name, low) => `Sai vị trí: ${name} đang ${low ? "thấp" : "cao"} hơn mẫu. Hãy ${low ? "đưa cao lên" : "hạ thấp xuống"} một chút.`,
+    sideways: (name, left) => `Sai vị trí: ${name} đang lệch sang ${left ? "trái" : "phải"}. Hãy đưa về phía ${left ? "phải" : "trái"} của bạn một chút.`,
+    path: (name) => `Sai hướng chuyển động: đường đi của ${name} chưa giống mẫu.`,
+    small: (name) => `Động tác của ${name} hơi nhỏ. Hãy đưa tay rộng hơn như trong mẫu.`,
+    wide: (name) => `Động tác của ${name} hơi rộng. Hãy đưa tay gọn hơn như trong mẫu.`,
+    off: (name) => `Vị trí ${name} chưa sát với mẫu ở một số đoạn. Hãy xem lại phần so sánh.`,
+    straighten: (fingers, name) => `Hình bàn tay: ${fingers} của ${name} cần duỗi thẳng hơn.`,
+    bend: (fingers, name) => `Hình bàn tay: ${fingers} của ${name} cần gập lại nhiều hơn.`,
+    turn: (name) => `Hướng ${name} khác mẫu. Hãy xoay lòng bàn tay và cổ tay theo mẫu.`,
+    point: (fingers, name) => `Hình bàn tay: ${fingers} của ${name} chưa đúng hướng như mẫu.`,
+    noBody: "Camera chưa thấy đủ hai vai nên chưa chấm được. Hãy ngồi vào giữa khung hình rồi ký lại.",
+    noHand: (which) => `Camera không thấy rõ ${which} nên lần này chưa chấm điểm. Hãy ký chậm hơn, thêm ánh sáng và giữ tay trong khung.`,
+    other: (heard, word) => `AI thấy động tác của bạn giống từ “${heard}” hơn “${word}”.`,
+    bothHands: (name) => `Từ này cần cả hai tay, nhưng AI không thấy ${name} đưa lên.`,
+    good: "Động tác khớp với mẫu. Rất tốt!",
+    mirrored: "Bạn ký bằng tay ngược với người trong mẫu. Điểm đã được tính theo tay của bạn.",
+  },
+  en: {
+    fingers: ["Thumb", "Index finger", "Middle finger", "Ring finger", "Little finger"],
+    hands: ["left hand", "right hand"], and: " and ", signingHand: "signing hand",
+    vertical: (name, low) => `Location: your ${name} is ${low ? "lower" : "higher"} than in the sample. ${low ? "Raise" : "Lower"} it a little.`,
+    sideways: (name, left) => `Location: your ${name} is too far to the ${left ? "left" : "right"}. Move it slightly to your ${left ? "right" : "left"}.`,
+    path: (name) => `Movement: the path of your ${name} differs from the sample.`,
+    small: (name) => `The movement of your ${name} is a little small. Make it wider, as in the sample.`,
+    wide: (name) => `The movement of your ${name} is a little wide. Keep it tighter, as in the sample.`,
+    off: (name) => `Your ${name} is not close enough to the sample in some parts. Check the comparison.`,
+    straighten: (fingers, name) => `Handshape: straighten more on your ${name}: ${fingers}.`,
+    bend: (fingers, name) => `Handshape: bend more on your ${name}: ${fingers}.`,
+    turn: (name) => `Your ${name} faces a different way from the sample. Turn your palm and wrist to match.`,
+    point: (fingers, name) => `Handshape: not pointing the same way as the sample on your ${name}: ${fingers}.`,
+    noBody: "The camera could not see both shoulders, so there is no score. Sit in the middle of the frame and sign again.",
+    noHand: (which) => `The camera could not see your ${which} clearly, so this attempt is not scored. Sign more slowly, add light and keep your hands in the frame.`,
+    other: (heard, word) => `The AI found your movement closer to “${heard}” than “${word}”.`,
+    bothHands: (name) => `This sign needs both hands, but the AI did not see your ${name} raised.`,
+    good: "Your movement matches the sample. Well done!",
+    mirrored: "You signed with the opposite hand to the person in the sample. The score was worked out for your hand.",
+  },
+};
+export const fingerNames = (lang = "vi") => TEXT[lang].fingers;
 const CHAINS = [1, 5, 9, 13, 17].map((base) => [0, base, base + 1, base + 2, base + 3]);
 const PALM = [0, 5, 9, 13, 17];
 const RAISED = 1.15; // tay thấp hơn vai quá 1,15 lần độ rộng vai thì coi như đang buông
@@ -111,11 +152,11 @@ function measure(sampleFrames, learnerFrames) {
     return {
       side, weights: placed.map(weight), placed, shaped, used, seen: shaped.length / Math.max(1, expected),
       position: placed.length >= 0.3 * pairs.length ? weighted(placed.map(([a, b]) => distance(a.at, b.at)), placed.map(weight)) : LOST,
-      fingers: shaped.length ? FINGERS.map((_, f) => weighted(shaped.map(([a, b]) => fingerGaps(a, b)[f]), shaped.map(weight))) : FINGERS.map(() => LOST),
+      fingers: shaped.length ? TEXT.vi.fingers.map((_, f) => weighted(shaped.map(([a, b]) => fingerGaps(a, b)[f]), shaped.map(weight))) : TEXT.vi.fingers.map(() => LOST),
     };
   });
   const position = mean(hands.map((hand) => hand.position));
-  const fingers = FINGERS.map((_, f) => mean(hands.map((hand) => hand.fingers[f])));
+  const fingers = TEXT.vi.fingers.map((_, f) => mean(hands.map((hand) => hand.fingers[f])));
   return { hands, position, fingers, hand: mean(fingers), pairs: pairs.map(([i, j]) => [i + from, j]) };
 }
 
@@ -129,15 +170,15 @@ export function compare(sample, learner) {
 /** Lệch bằng đúng ngưỡng của từ thì được 85 điểm, lệch gấp đôi còn khoảng 63. */
 const points = (gap, limit) => 100 * (PASS / 100) ** ((gap / limit) ** 1.5);
 
-function positionNotes(hand, name, mirrored) {
+function positionNotes(hand, name, mirrored, text) {
   const notes = [], way = (axis) => hand.placed.map(([a, b]) => b.at[axis] - a.at[axis]);
   const across = weighted(way(0), hand.weights), down = weighted(way(1), hand.weights);
   if (Math.abs(down) > 0.13 && Math.abs(down) >= Math.abs(across)) {
-    notes.push(`Sai vị trí: ${name} đang ${down > 0 ? "thấp" : "cao"} hơn mẫu. Hãy ${down > 0 ? "đưa cao lên" : "hạ thấp xuống"} một chút.`);
+    notes.push(text.vertical(name, down > 0));
   } else if (Math.abs(across) > 0.13) {
     // Hình gốc không lật: x tăng là về phía tay trái của người ký; đã lật để so thì ngược lại.
     const left = across > 0 !== mirrored;
-    notes.push(`Sai vị trí: ${name} đang lệch sang ${left ? "trái" : "phải"}. Hãy đưa về phía ${left ? "phải" : "trái"} của bạn một chút.`);
+    notes.push(text.sideways(name, left));
   }
   const path = (which) => {
     const at = hand.placed.map((pair) => pair[which].at), center = [0, 1].map((axis) => mean(at.map((p) => p[axis])));
@@ -146,16 +187,16 @@ function positionNotes(hand, name, mirrored) {
   const a = path(0), b = path(1), size = (p) => Math.sqrt(mean(p.map(([x, y]) => x * x + y * y)));
   if (size(a) > 0.12) {
     const same = mean(a.map((p, i) => p[0] * b[i][0] + p[1] * b[i][1])) / (size(a) * size(b) || 1e-9);
-    if (same < 0.6) notes.push(`Sai hướng chuyển động: đường đi của ${name} chưa giống mẫu.`);
-    else if (size(b) < 0.6 * size(a)) notes.push(`Động tác của ${name} hơi nhỏ. Hãy đưa tay rộng hơn như trong mẫu.`);
-    else if (size(b) > 1.6 * size(a)) notes.push(`Động tác của ${name} hơi rộng. Hãy đưa tay gọn hơn như trong mẫu.`);
+    if (same < 0.6) notes.push(text.path(name));
+    else if (size(b) < 0.6 * size(a)) notes.push(text.small(name));
+    else if (size(b) > 1.6 * size(a)) notes.push(text.wide(name));
   }
-  if (!notes.length) notes.push(`Vị trí ${name} chưa sát với mẫu ở một số đoạn. Hãy xem lại phần so sánh.`);
+  if (!notes.length) notes.push(text.off(name));
   return notes;
 }
 
-function fingerNotes(hand, name, limit) {
-  const low = FINGERS.map((finger, f) => ({ finger: finger.toLowerCase(), f, score: points(hand.fingers[f], limit) }))
+function fingerNotes(hand, name, limit, text) {
+  const low = text.fingers.map((finger, f) => ({ finger: finger.toLowerCase(), f, score: points(hand.fingers[f], limit) }))
     .filter(({ score }) => score < PASS).sort((a, b) => a.score - b.score);
   const straighter = [], bent = [];
   for (const { finger, f } of low) {
@@ -163,28 +204,29 @@ function fingerNotes(hand, name, limit) {
     if (change < -0.12) straighter.push(finger); else if (change > 0.12) bent.push(finger);
   }
   const notes = [];
-  if (straighter.length) notes.push(`Hình bàn tay: ${straighter.join(", ")} của ${name} cần duỗi thẳng hơn.`);
-  if (bent.length) notes.push(`Hình bàn tay: ${bent.join(", ")} của ${name} cần gập lại nhiều hơn.`);
+  if (straighter.length) notes.push(text.straighten(straighter.join(", "), name));
+  if (bent.length) notes.push(text.bend(bent.join(", "), name));
   if (!notes.length && low.length) {
-    notes.push(low.length >= 4 ? `Hướng ${name} khác mẫu. Hãy xoay lòng bàn tay và cổ tay theo mẫu.`
-      : `Hình bàn tay: ${low.map(({ finger }) => finger).join(", ")} của ${name} chưa đúng hướng như mẫu.`);
+    notes.push(low.length >= 4 ? text.turn(name) : text.point(low.map(({ finger }) => finger).join(", "), name));
   }
   return notes;
 }
 
 /**
  * sign = { word, limits: { position, hand }, frames } trong model/samples.json; learner = kết quả prepare().
+ * lang = "vi" hoặc "en", ngôn ngữ của nhận xét.
  * heard = từ model nhận diện đoán ({ word, probability }), dùng để không cho đạt khi ký ra từ khác.
  */
-export function grade(sign, learner, heard = null) {
-  if (!learner.length) return { problem: "Camera chưa thấy đủ hai vai nên chưa chấm được. Hãy ngồi vào giữa khung hình rồi ký lại." };
+export function grade(sign, learner, heard = null, lang = "vi") {
+  const text = TEXT[lang];
+  if (!learner.length) return { problem: text.noBody };
   const result = compare(sign.frames, learner), { hands, mirrored } = result;
   // Lật rồi thì tên tay cũng phải đổi lại cho đúng tay của người học.
-  const nameOf = (hand) => HANDS[mirrored ? 1 - hand.side : hand.side];
+  const nameOf = (hand) => text.hands[mirrored ? 1 - hand.side : hand.side];
   const hidden = hands.filter((hand) => hand.used && hand.seen < 0.5);
   if (hidden.length || !hands.some((hand) => hand.used)) {
-    const which = hidden.length ? hidden.map(nameOf).join(" và ") : "bàn tay đang ký";
-    return { problem: `Camera không thấy rõ ${which} nên lần này chưa chấm điểm. Hãy ký chậm hơn, thêm ánh sáng và giữ tay trong khung.` };
+    const which = hidden.length ? hidden.map(nameOf).join(text.and) : text.signingHand;
+    return { problem: text.noHand(which) };
   }
   const position = points(result.position, sign.limits.position);
   const fingers = result.fingers.map((gap) => points(gap, sign.limits.hand));
@@ -192,15 +234,15 @@ export function grade(sign, learner, heard = null) {
   const total = HAND_WEIGHT * hand + POSITION_WEIGHT * position;
   const other = heard && heard.probability >= 0.5 && heard.word.normalize("NFC") !== sign.word.normalize("NFC") ? heard.word : null;
   const notes = [];
-  if (other) notes.push(`AI thấy động tác của bạn giống từ “${other}” hơn “${sign.word}”.`);
+  if (other) notes.push(text.other(other, sign.word));
   for (const one of hands) {
     const name = nameOf(one);
-    if (!one.used) { notes.push(`Từ này cần cả hai tay, nhưng AI không thấy ${name} đưa lên.`); continue; }
-    if (points(one.position, sign.limits.position) < PASS) notes.push(...positionNotes(one, name, mirrored));
-    notes.push(...fingerNotes(one, name, sign.limits.hand));
+    if (!one.used) { notes.push(text.bothHands(name)); continue; }
+    if (points(one.position, sign.limits.position) < PASS) notes.push(...positionNotes(one, name, mirrored, text));
+    notes.push(...fingerNotes(one, name, sign.limits.hand, text));
   }
   const passed = Math.round(total * 10) / 10 >= PASS && !other;
-  if (passed && !notes.length) notes.push("Động tác khớp với mẫu. Rất tốt!");
-  if (mirrored) notes.push("Bạn ký bằng tay ngược với người trong mẫu. Điểm đã được tính theo tay của bạn.");
+  if (passed && !notes.length) notes.push(text.good);
+  if (mirrored) notes.push(text.mirrored);
   return { total, passed, other, position, hand, fingers, notes: notes.slice(0, 5), pairs: result.pairs, frames: result.frames, mirrored };
 }

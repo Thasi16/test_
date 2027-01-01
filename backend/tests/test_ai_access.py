@@ -21,7 +21,6 @@ def ai_settings(monkeypatch):
         ai_api_url="https://classroom.trycloudflare.com", ai_token_secret=SECRET, _env_file=None
     )
     monkeypatch.setattr(ai, "get_settings", lambda: settings)
-    monkeypatch.setattr("app.api.learning.get_settings", lambda: settings)
     return settings
 
 
@@ -71,13 +70,13 @@ def test_token_requires_verified_session_and_same_origin(ai_settings, monkeypatc
         )
 
 
-def test_only_practice_csp_allows_tunnel(verified_identity, ai_settings):
+def test_practice_ai_stays_on_this_site(verified_identity, ai_settings):
+    """Recognition runs in the browser, so no page may contact the old inference host."""
     with TestClient(create_app(), base_url=ORIGIN) as client:
-        assert (
-            ai_settings.ai_api_url
-            in client.get("/app/practice/an").headers["content-security-policy"]
-        )
-        assert ai_settings.ai_api_url not in client.get("/login").headers["content-security-policy"]
+        for path in ("/app/practice/an", "/login"):
+            policy = client.get(path).headers["content-security-policy"]
+            assert ai_settings.ai_api_url not in policy
+            assert "connect-src 'self';" in policy
         assert client.get("/api/auth/google/callback", follow_redirects=False).status_code == 303
 
 

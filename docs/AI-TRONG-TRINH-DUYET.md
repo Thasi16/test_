@@ -1,6 +1,10 @@
 # AI chạy trong trình duyệt (bản thử)
 
-Trang thử: `/assets/ai/thu.html`. Trang luyện tập `/app/practice/...` vẫn dùng SiFormer trên laptop như cũ.
+Trang thử: `/assets/ai/thu.html`. Trang luyện tập `/app/practice/...` dùng cùng bộ AI này (`engine.js`, `score.js`, `replay.js`), không gọi laptop nữa.
+
+Danh sách từ nhận diện được và từ có mẫu chấm điểm mà máy chủ cần nằm ở `data/ai-labels.json`. Đổi `model.json` hoặc `samples.json` thì phải cập nhật file này; `modules/practice/tests/check_render.py` sẽ báo lỗi nếu lệch.
+
+Đo 2027-01-01 trên 100 trong 400 video mẫu của web (người ký 001, qua điểm khớp trong trình duyệt, CPU): đúng 89, nằm trong 5 từ đầu 99. Bỏ hết các bước cắt và bù cho webcam cũng chỉ 90, nên phần sai không do các bước đó.
 
 - `frontend/public/assets/ai/worker.js`: MediaPipe Holistic lấy 75 điểm khớp, rồi chạy model ONNX. Hình không rời máy người học.
 - `features.js`: bản JS của tiền xử lý trong notebook `02_train.ipynb`; `npm test` so với kết quả Python. Sửa notebook thì phải sửa file này.
@@ -44,6 +48,6 @@ Thay model: xuất `.keras` sang ONNX bằng tf2onnx (opset 17), đặt vào `mo
 
 Model là dữ liệu dẫn xuất từ VSL400: thỏa thuận mục 7 cho phép phát hành sau khi đánh giá rủi ro lộ dữ liệu, mục 5 yêu cầu trích dẫn. Model chỉ nhận điểm khớp và trả điểm cho 400 từ, không chứa video.
 
-Muốn nối vào trang luyện tập còn phải thêm `'wasm-unsafe-eval'`, `worker-src 'self'` và `connect-src blob:` vào CSP của trang đó.
+CSP của trang luyện tập chỉ cần `'self'`: phần WebAssembly chạy trong `worker.js`, không chạy trên trang.
 
 Giấy phép: `@mediapipe/tasks-vision` Apache-2.0, `onnxruntime-web` MIT.

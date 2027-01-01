@@ -1,5 +1,7 @@
 # Hướng dẫn cài đặt AI SiFormer trên Windows
 
+> **Cách cũ, trang luyện tập không dùng nữa.** AI nay chạy trong trình duyệt người học, xem [AI trong trình duyệt](docs/AI-TRONG-TRINH-DUYET.md).
+
 Tài liệu này hướng dẫn kết nối website SignHearing trên Vercel với SiFormer chạy bằng **CPU của máy Windows**. Website và backend đăng nhập vẫn chạy trên Vercel; Google OAuth và Supabase dùng cấu hình riêng trong [GOOGLE_OAUTH_SETUP.md](GOOGLE_OAUTH_SETUP.md) và [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
 
 Luồng hoạt động: **website → backend Vercel cấp token → Cloudflare Tunnel → API SiFormer trên máy Windows**. Máy chạy AI phải được bật, có mạng và giữ API cùng Tunnel hoạt động. Website vẫn mở được khi AI ngoại tuyến.
