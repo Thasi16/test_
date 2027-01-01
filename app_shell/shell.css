@@ -167,4 +167,7 @@
 @keyframes motivation-spark{50%{transform:translateY(-3px) scale(1.12);filter:drop-shadow(0 0 5px #ea88aa)}}
 @keyframes premium-text-shine{to{background-position:220% center}}
 @keyframes premium-avatar-glow{50%{border-color:#e98aaa;box-shadow:0 0 0 4px #fff0f5,0 0 20px #7db4ff88}}
+/* Camera đang bật: dừng trang trí chạy liên tục để GPU dành cho AI bám tay. */
+.is-camera-on :is(.app-account-tier,.app-account-avatar,.app-motivation-path span){animation:none}
+.is-camera-on .app-topbar{backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){.sh-progress>span{transition:none}.app-account-tier,.app-account-avatar,.app-motivation-path span{animation:none}.app-nav a:hover,.app-brand:hover{transform:none}}

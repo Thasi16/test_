@@ -1,6 +1,7 @@
 // Bám tay và nhận diện trong trình duyệt, dùng chung cho trang thử và trang luyện tập.
 // Hình từ camera chỉ đi tới worker.js trên chính máy này.
 export const SECONDS = 4;
+const WARM_UP = 10;
 export const HAND = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
 const ARMS = [[11, 12], [11, 13, 15], [12, 14, 16]];
 
@@ -111,11 +112,12 @@ export function createTracker({ camera, overlay, forced, on }) {
     worker = null; ready = null; busy = false; recording = false;
   }
 
-  // GPU yếu có thể chậm hơn cả CPU: đo vài hình đầu, chậm quá thì chuyển sang CPU một lần.
+  // GPU yếu có thể chậm hơn cả CPU: đo vài hình, chậm quá thì chuyển sang CPU một lần.
+  // Bỏ qua các hình đầu vì lúc đó GPU còn đang khởi động.
   function checkGpu(spent) {
-    if (delegate !== "GPU" || forced === "GPU" || gpuTimes.length >= 12) return;
+    if (delegate !== "GPU" || forced === "GPU" || gpuTimes.length >= WARM_UP + 12) return;
     gpuTimes.push(spent);
-    if (gpuTimes.length < 12 || [...gpuTimes].sort((a, b) => a - b)[6] < 100) return;
+    if (gpuTimes.length < WARM_UP + 12 || gpuTimes.slice(WARM_UP).sort((a, b) => a - b)[6] < 100) return;
     worker.terminate(); recording = false; busy = true;
     on.switching();
     ready = openWorker("CPU");
