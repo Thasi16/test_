@@ -41,7 +41,8 @@ def test_video_review_saves_real_scores_with_same_subject_and_rpc(verified_ident
         return {}
 
     monkeypatch.setattr(sb, "rpc", rpc)
-    total = sum(bool(sign.get("video")) for sign in legacy.app_modules.content.signs())
+    total = legacy.app_modules.content.video_quiz_total("video")
+    assert total == 20
     with TestClient(create_app(), base_url="https://testserver") as client:
         body = {"type": "quiz", "id": "video", "score": 0, "total": total, "event_id": str(uuid4())}
         headers = {"Origin": "https://testserver", "X-SH-User": verified_identity.user["id"]}
@@ -69,4 +70,5 @@ def test_lesson_links_keep_their_own_video_pool(verified_identity):
         assert response.status_code == 200
         assert 'data-lesson-id="1"' in response.text
         assert 'data-quiz-mode="lesson"' in response.text
-        assert client.get("/app/review/quiz/18").status_code == 404
+        assert 'data-quiz-total="19"' in response.text
+        assert 'data-quiz-total="20"' in client.get("/app/review/quiz/video").text

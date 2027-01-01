@@ -16,7 +16,7 @@ VIEW = app_modules.BY_ID['review']['view']
 
 
 def request(locale='en', identifier=None, **overrides):
-    facade = SimpleNamespace(**{name: getattr(content, name) for name in ('lesson', 'signs', 'text', 'is_open', 'open_lessons')})
+    facade = SimpleNamespace(**{name: getattr(content, name) for name in ('lesson', 'signs', 'text', 'is_open', 'open_lessons', 'VIDEO_QUIZ_SIZE')})
     for name, value in overrides.items():
         setattr(facade, name, value)
     return SimpleNamespace(locale=locale, params={} if identifier is None else {'id': identifier},
@@ -55,7 +55,7 @@ class ReviewChecks(unittest.TestCase):
     def test_review_landing_only_offers_video_multiple_choice(self):
         values = VIEW.context(request())
         self.assertEqual('/app/review/quiz/video?lang=en', values['review.video_quiz_url'])
-        self.assertEqual(str(len([sign for sign in content.signs() if sign.get('video')])), values['review.video_count'])
+        self.assertEqual(str(content.video_quiz_total('video')), values['review.video_count'])
         page = (ROOT / 'modules/review/page.html').read_text(encoding='utf-8')
         self.assertNotIn('data-flash', page)
         self.assertNotIn('review.lessons.html', page)
@@ -92,7 +92,7 @@ class ReviewChecks(unittest.TestCase):
 
     def test_vocabulary_only_lesson_does_not_become_a_global_quiz(self):
         with self.assertRaises(app_modules.NotFound):
-            VIEW.context(request(identifier='18'))
+            VIEW.context(request(identifier='18', signs=lambda *_: [dict(s, video=None) for s in content.signs(18)]))
 
 
 if __name__ == '__main__':

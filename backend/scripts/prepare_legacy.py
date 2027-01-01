@@ -45,7 +45,10 @@ def prepare(repository: Path = REPOSITORY, backend: Path = BACKEND) -> Path:
         shutil.copytree(
             repository / name,
             destination / name,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests", "tools", "README.md"),
+            # The frontend service delivers the sample clips from the CDN.
+            ignore=shutil.ignore_patterns(
+                "__pycache__", "*.pyc", "tests", "tools", "README.md", "local-videos"
+            ),
         )
     return destination
 

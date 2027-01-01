@@ -24,6 +24,8 @@ def test_isolated_backend_bundle_contains_all_learning_routes_and_media(tmp_path
     assert not stale.exists()
     assert not (bundle / "modules/review/tests").exists()
     assert not (bundle / ".env").exists()
+    # The frontend service delivers the sample clips, so functions stay small.
+    assert not (bundle / "static/media/local-videos").exists()
     environment = dict(os.environ, VERCEL="1")
     environment.pop("DATABASE_URL", None)
     check = r"""
@@ -65,9 +67,7 @@ with TestClient(create_app(), base_url='https://signhearing.vercel.app') as clie
         assert client.get('/app/lessons/999?lang=' + locale).status_code == 404
     for asset in ['/static/login.js', '/static/app/onboarding.js', '/static/m/review/style.css']:
         assert client.get(asset).status_code == 200, asset
-    video = client.get('/static/media/local-videos/am.mp4', headers={'Range': 'bytes=0-31'})
-    assert video.status_code == 206 and len(video.content) == 32
-print('PASS: packaged backend, 26 translated pages, HTTPS cookies, assets and video ranges.')
+print('PASS: packaged backend, 26 translated pages, HTTPS cookies and assets.')
 """
     result = subprocess.run(
         [sys.executable, "-I", "-c", check, str(backend)],

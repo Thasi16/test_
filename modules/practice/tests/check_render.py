@@ -79,7 +79,7 @@ class PracticeChecks(unittest.TestCase):
         with self.assertRaises(app_modules.NotFound):
             VIEW.context(request(slug='cam-on', lesson=lambda _: dict(content.lesson(1), status='planned')))
         with self.assertRaises(app_modules.NotFound):
-            VIEW.context(request(slug='bad', sign=lambda _: dict(content.sign('cam-on'), lesson=None)))
+            VIEW.context(request(slug='bad', sign=lambda _: dict(content.sign('cam-on'), lesson=None, collection=None)))
 
     def test_next_signs_and_parent_links(self):
         first = VIEW.context(request(slug='cam-on'))

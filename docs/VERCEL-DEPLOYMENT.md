@@ -34,7 +34,8 @@ trong file ví dụ local vào biến môi trường của deployment.
 | `/`, `/features`, `/_next/*`, `/assets/*`, `/images/*` | Next.js |
 | `/login`, `/app`, `/app/*` | FastAPI |
 | `/api/*`, gồm `/api/health` | FastAPI |
-| `/static/*`, gồm CSS/JS của module và video MP4 | FastAPI |
+| `/static/media/local-videos/*` (video mẫu, CDN phát trực tiếp) | Next.js |
+| `/static/*` còn lại, gồm CSS/JS của module | FastAPI |
 
 Các route được chuyển nguyên đường dẫn và query, nên ngôn ngữ, đăng nhập demo,
 cookie và các liên kết `/app/*` tiếp tục dùng cùng origin. Tiến độ và tài khoản

@@ -212,7 +212,7 @@
       const signs = videoMode
         ? SH.data.signs.filter((sign) => safeVideo(sign.video))
         : SH.signsOf(id).filter((sign) => safeVideo(sign.video));
-      questions = shuffle(signs).map((sign) => ({ sign, options: optionsFor(sign, signs) }));
+      questions = shuffle(signs).slice(0, Number(quiz.dataset.quizTotal)).map((sign) => ({ sign, options: optionsFor(sign, signs) }));
       position = 0;
       score = 0;
       answered = false;

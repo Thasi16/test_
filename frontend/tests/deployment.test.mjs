@@ -49,7 +49,7 @@ test("Vercel routes backend pages, API and media before the frontend catch-all",
     "/login": "backend",
     "/login/": "backend",
     "/static/app/onboarding.js": "backend",
-    "/static/media/local-videos/am.mp4": "backend",
+    "/static/media/local-videos/am.mp4": "frontend",
   };
   for (const [path, expected] of Object.entries(cases)) {
     const rule = config.rewrites.find(({ source }) =>

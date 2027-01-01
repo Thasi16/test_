@@ -79,8 +79,7 @@ def validate_event(body: LearningEvent):
         keys = {"handshape", "location", "orientation", "movement", "expression"}
         invalid |= body.checklist is None or set(body.checklist) != keys
     if body.type == "quiz":
-        candidates = content.signs() if body.id == "video" else content.signs(int(body.id))
-        total = sum(bool(sign.get("video")) for sign in candidates)
+        total = content.video_quiz_total(body.id)
         invalid |= (
             body.total != total or total == 0 or body.score is None or not 0 <= body.score <= total
         )
