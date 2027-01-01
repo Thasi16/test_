@@ -9,7 +9,7 @@
 **P0**
 - Ngôn ngữ giao diện: 2 lựa chọn VI/EN (link `?lang=vi|en`, không cần JS).
 - **Dữ liệu của bạn**: giải thích tiến độ lưu trong trình duyệt này, không đồng bộ giữa máy; nút **Tải dữ liệu (JSON)** từ `SH.store.export()`; nút **Xóa toàn bộ tiến độ** với bước xác nhận ngay trên trang (không dùng `window.confirm`), gọi `SH.store.reset()`.
-- **Camera**: giải thích camera chỉ dùng cho gương tự luyện, không ghi hình/gửi đi; cách mở lại quyền trong trình duyệt.
+- **Camera**: giải thích camera dùng khi tự luyện, AI xử lý trên máy người học, không lưu/gửi hình; cách mở lại quyền trong trình duyệt.
 - **Giới thiệu & giới hạn**: chưa có AI chấm, học liệu đang biên soạn, không thay giáo viên.
 
 **P1**: khu “Tài khoản” để trống, ghi “Sẽ có khi có đăng nhập”.

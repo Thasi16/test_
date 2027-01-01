@@ -5,6 +5,8 @@ Khu học tập dùng các module Python mới nhất của nhóm, qua backend F
 
 ## Nhận diện SiFormer bằng CPU
 
+> **Cách cũ, trang luyện tập không dùng nữa.** AI nay chạy trong trình duyệt người học, xem [AI trong trình duyệt](docs/AI-TRONG-TRINH-DUYET.md).
+
 Phần tự luyện đã có nhận diện bằng duy nhất checkpoint SiFormer tại
 `C:/Users/Admin/Desktop/demo/Vietnamese-Sign-Language/Siformer`, chạy CPU trên Windows.
 Xem [hướng dẫn chạy, kiểm thử và kết nối Cloudflare](ai_inference/README.md).

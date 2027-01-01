@@ -4,8 +4,9 @@ from urllib.parse import urlsplit
 import json
 from pathlib import Path
 
-AI_LABELS = json.loads((Path(__file__).resolve().parents[2] / 'data/siformer-labels.json')
-                       .read_text(encoding='utf-8'))
+# Nhãn của model trong trình duyệt và các từ có mẫu chấm điểm (frontend/public/assets/ai/model).
+AI = json.loads((Path(__file__).resolve().parents[2] / 'data/ai-labels.json').read_text(encoding='utf-8'))
+AI_RECOGNIZED, AI_SCORED = frozenset(AI['recognized']), frozenset(AI['scored'])
 
 
 def context(request):
@@ -74,6 +75,9 @@ def context(request):
         controls = (f'<div class="practice-video-controls" data-video-controls hidden>'
                     f'<div class="practice-rates" role="group" aria-label="{esc(t["practice.video.speed"])}">{rates}</div>'
                     f'<button class="sh-chip" type="button" data-loop aria-pressed="false">{esc(t["practice.video.loop"])}</button></div>')
+    gloss = sign.get('source_gloss') or sign['word']['vi']
+    scored = slug in AI_SCORED and gloss in AI_RECOGNIZED
+    ai_note = 'scored' if scored else 'recognized' if gloss in AI_RECOGNIZED else 'unsupported'
     observation_keys = ('handshape', 'location', 'orientation', 'movement', 'expression')
     checklist = ''.join(
         f'<label class="practice-check" for="practice-{esc(key)}"><input id="practice-{esc(key)}" '
@@ -99,5 +103,8 @@ def context(request):
         'practice.parent.html': parent_link,
         'practice.back_url': request.url('/app/practice'),
         'practice.collection_notice.html': '',
-        'practice.ai.supported': str((sign.get('source_gloss') or sign['word']['vi']) in AI_LABELS).lower(),
+        'practice.ai.supported': str(gloss in AI_RECOGNIZED).lower(),
+        'practice.ai.scored_sign': str(scored).lower(),
+        'practice.ai.gloss': gloss,
+        'practice.ai.note': t['practice.ai.note.' + ai_note],
     }

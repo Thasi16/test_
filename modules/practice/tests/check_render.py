@@ -1,5 +1,6 @@
 """Stdlib SSR checks: python -B modules/practice/tests/check_render.py."""
 import html
+import json
 from html.parser import HTMLParser
 from pathlib import Path
 import sys
@@ -118,6 +119,17 @@ class PracticeChecks(unittest.TestCase):
         self.assertIn("window.addEventListener('pagehide'", script)
         self.assertEqual('true', VIEW.context(request(slug='an'))['practice.ai.supported'])
         self.assertEqual('false', VIEW.context(request(slug='xin-chao'))['practice.ai.supported'])
+        self.assertNotIn('/api/ai/', script)
+
+    def test_ai_labels_match_the_browser_model(self):
+        model = ROOT / 'frontend/public/assets/ai/model'
+        labels = json.loads((ROOT / 'data/ai-labels.json').read_text(encoding='utf-8'))
+        self.assertEqual(json.loads((model / 'model.json').read_text(encoding='utf-8'))['labels'], labels['recognized'])
+        samples = json.loads((model / 'samples.json').read_text(encoding='utf-8'))['signs']
+        self.assertEqual([sign['slug'] for sign in samples], labels['scored'])
+        notes = {slug: VIEW.context(request(slug=slug))['practice.ai.note'] for slug in ('an', 'cam-on', 'xin-chao')}
+        self.assertEqual([DICTIONARIES['en']['practice.ai.note.' + key] for key in ('scored', 'recognized', 'unsupported')],
+                         list(notes.values()))
 
 
 if __name__ == '__main__':

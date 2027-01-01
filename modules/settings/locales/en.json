@@ -29,7 +29,7 @@
   "settings.delete.success": "Progress and favourites deleted. Lessons are back to Not started.",
   "settings.nojs": "Enable JavaScript to view the summary, download or delete data saved in this browser. You can still change languages and read the information on this page.",
   "settings.camera.title": "Camera",
-  "settings.camera.note": "The camera is a practice mirror. It starts when you choose and stops when you leave the session. No video or audio is recorded, and no images are sent.",
+  "settings.camera.note": "The camera is used in Self-practice. It starts when you choose and stops when you leave the session. The AI processes images on your device: no audio, nothing saved, no images sent.",
   "settings.camera.permission.granted": "Camera permission: Allowed. The camera is not active on the settings page.",
   "settings.camera.permission.denied": "Camera permission: Blocked. You can change this using the steps below.",
   "settings.camera.permission.prompt": "Camera permission: Not decided. Your browser will ask when you select Turn on camera during self-practice.",

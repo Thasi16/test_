@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Thử AI trong trình duyệt · SignHearing</title>
+<link rel="stylesheet" href="thu.css">
+<script type="module" src="thu.js"></script>
+</head>
+<body>
+<main>
+<h1>Thử AI trong trình duyệt</h1>
+<p>Trang này chạy AI ngay trên máy bạn. Hình từ camera không được gửi đi đâu.</p>
+<p class="note" id="untrained" hidden>Model ở đây chưa được train, nên trang chưa nhận ra từ nào.</p>
+<p>Chọn một từ có video mẫu để được chấm điểm, hoặc để AI nhận ra một trong 400 từ. Ngồi gần như lúc gọi video là được: chỉ cần thấy đầu và hai vai, tay buông xuống ngoài khung cũng không sao, miễn lúc ký tay nằm trong khung. Bắt đầu với tay hạ xuống, ký một lần rồi hạ tay. AI chỉ nhận từng từ, không nhận cả câu.</p>
+<p class="pick"><label for="sign">Từ muốn chấm điểm</label> <select id="sign"><option value="">Không chấm, chỉ nhận diện</option></select></p>
+<div class="pair" id="pair"><figure id="sample" hidden><video id="sampleVideo" muted loop playsinline controls></video><figcaption>Video mẫu</figcaption></figure>
+<section class="stage" id="stage"><video id="camera" playsinline muted></video><canvas id="overlay"></canvas><span id="live" role="status"></span><span id="speed"></span><strong id="count" aria-live="assertive"></strong></section></div>
+<p id="status" role="status">Bấm nút để tải AI và bật camera.</p>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p class="actions"><button id="start">Tải AI và bật camera</button><button id="record" aria-keyshortcuts="Space" hidden>Ghi hình 4 giây (phím Space)</button><button id="stop" class="plain" hidden>Tắt camera</button></p>
+<section id="score" class="score" aria-labelledby="scoreTitle" hidden>
+<div class="total"><h2 id="scoreTitle">Điểm tương đồng tổng thể</h2><strong id="total"></strong><span id="verdict"></span></div>
+<div class="parts"><h3>Độ chính xác từng thành phần</h3>
+<dl id="parts"></dl><dl id="fingers"></dl></div>
+<div class="notes"><h3>Nhận xét và chỉ lỗi</h3><ul id="notes"></ul></div>
+<div class="replay" id="replay" hidden><canvas id="replayCanvas" width="640" height="480" role="img" aria-label="Khung xương của bạn vẽ chồng lên khung xương mẫu"></canvas><p><span class="key sample"></span>Mẫu <span class="key you"></span>Bạn</p></div>
+<p class="actions"><button id="again">Luyện lại (phím Space)</button><button id="replayButton" class="plain" aria-expanded="false" aria-controls="replay">Xem lại so sánh</button></p>
+</section>
+<p class="note" id="problem" role="status" hidden></p>
+<h2 id="answer" hidden></h2>
+<ul id="words" hidden></ul>
+<p class="note" id="tip" hidden></p>
+<dl id="result" hidden></dl>
+<div id="save" hidden><label>Từ bạn vừa ký <input id="wanted" autocomplete="off"></label> <button id="saveButton" class="plain">Lưu điểm khớp để gửi kiểm tra</button><br><small>File chỉ có tọa độ điểm khớp, không có hình.</small></div>
+<details id="list" hidden><summary>Xem 400 từ AI nhận được</summary><p id="labels"></p></details>
+<p><button id="clear" class="plain">Xóa file AI đã lưu trên máy</button></p>
+<p class="source">Model nhận diện được train từ dữ liệu <a href="https://doi.org/10.5281/zenodo.17943573">VSL400</a>. Kết quả nhận diện và điểm số chỉ là gợi ý, có thể sai.</p>
+</main>
+</body>
+</html>
