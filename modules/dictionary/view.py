@@ -29,7 +29,7 @@ def context(request):
         media_label = (t['dictionary.video.imported'] if local
                        else t['dictionary.video.available']) if video_source(sign) else t['dictionary.video.missing']
         module_id = module['id'] if module else 'unassigned'
-        meaning = ('' if local or not c.text(sign['meaning'], locale) else
+        meaning = ('' if not c.text(sign['meaning'], locale) else
                    f'<p class="dictionary-card-meaning">{esc(c.text(sign["meaning"], locale))}</p>')
         context = f'<p class="dictionary-card-context">{esc(caption)}</p>' if lesson else ''
         return (
@@ -50,7 +50,7 @@ def context(request):
         module_ids = {lesson['module'] for sign in signs if (lesson := c.lesson(sign['lesson']))}
         filters = []
         local_signs = [sign for sign in signs if sign.get('collection') == 'local-videos']
-        if local_signs:
+        if local_signs and len(local_signs) < len(signs):
             filters.append('<button type="button" class="sh-chip" data-module-filter="local" aria-pressed="false">'
                            + esc(t['dictionary.collection.filter']) + '</button>')
         for module in c.modules():

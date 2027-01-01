@@ -35,7 +35,7 @@
   "dictionary.collection.name": "Ký hiệu có video",
   "dictionary.collection.filter": "Ký hiệu có video",
   "dictionary.collection.label": "Thư viện",
-  "dictionary.collection.summary": "Đã thêm {n} từ có video từ thư mục bạn cung cấp. Chọn “Bộ video của bạn” để xem riêng.",
+  "dictionary.collection.summary": "{n} từ có video mẫu.",
   "dictionary.collection.notice": "Video trong bộ sưu tập của bạn.",
   "dictionary.collection.unassigned": "Thư viện ký hiệu",
   "dictionary.collection.related": "Từ khác trong bộ video",

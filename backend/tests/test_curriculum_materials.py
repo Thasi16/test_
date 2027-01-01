@@ -30,7 +30,8 @@ def test_syllabus_has_400_unique_words_and_all_18_lessons():
 def test_video_files_match_provenance_and_remain_sample_media():
     content = legacy.app_modules.content
     videos = [sign for sign in content.signs() if sign.get("video")]
-    assert len(videos) == 18
+    assert len(videos) == 400
+    assert all(sign["video"] for sign in content.signs() if sign["lesson"] is not None)
     for sign in videos:
         assert sign["status"] == "sample"
         media = legacy.ROOT / sign["video"].lstrip("/")
@@ -48,10 +49,10 @@ def test_all_lessons_and_footer_render_with_existing_identity(verified_identity,
             assert "CC BY 4.0" in response.text
             assert "{{" not in response.text
         page = client.get(f"/app/lessons/18?lang={lang}").text
-        assert 'class="lesson-media"' not in page
-        assert 'class="lesson-observe"' not in page
-        assert "data-quiz" not in page
-        assert client.get("/app/review/quiz/18").status_code == 404
+        assert page.count('class="lesson-media"') == COUNTS[17]
+        assert page.count('preload="metadata"') == 1
+        assert page.count('preload="none"') == COUNTS[17] - 1
+        assert client.get("/app/review/quiz/18").status_code == 200
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])

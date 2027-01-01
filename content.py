@@ -70,6 +70,16 @@ def normalize(value):
     return ''.join(ch for ch in value if unicodedata.category(ch) != 'Mn').lower().strip()
 
 
+VIDEO_QUIZ_SIZE = 20  # One random round of the all-words video quiz.
+
+
+def video_quiz_total(lesson_id):
+    """Questions in a quiz: every video word of a lesson, or one capped round for 'video'."""
+    if lesson_id == 'video':
+        return min(VIDEO_QUIZ_SIZE, sum(bool(s.get('video')) for s in signs()))
+    return sum(bool(s.get('video')) for s in signs(int(lesson_id)))
+
+
 def public_payload(locale):
     """The data handed to browser JS (only open content, already localised)."""
     return {

@@ -58,7 +58,8 @@ class RenderChecks(unittest.TestCase):
                                  sum(bool(s['video']) for s in content.signs(int(identifier))))
 
     def test_vocabulary_only_lesson_has_no_empty_player_or_quiz(self):
-        values = VIEW.context(request(lesson_id='18'))
+        signs = [dict(sign, video=None) for sign in content.signs(18)]
+        values = VIEW.context(request(lesson_id='18', signs=signs))
         self.assertNotIn('lesson-media', values['lesson.articles.html'])
         self.assertNotIn('lesson-observe', values['lesson.articles.html'])
         self.assertNotIn('/app/practice/', values['lesson.articles.html'])

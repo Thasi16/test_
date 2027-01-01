@@ -41,9 +41,12 @@ try {
       await page.goto(`${base}/app/dictionary?lang=${lang}`);
       await page.locator("[data-toolbar]:visible").waitFor();
       assert.equal(await page.locator(".dictionary-item").count(), 400);
-      await page.locator('[data-module-filter="local"]').click();
-      assert.equal(await page.locator(".dictionary-item:visible").count(), 18);
-      await page.locator('[data-module-filter="all"]').click();
+      assert.equal(
+        await page
+          .locator('.dictionary-item[data-collection="local-videos"]')
+          .count(),
+        400,
+      );
       await page.locator("[data-search-input]").fill("con meo");
       assert.equal(
         await page
@@ -54,12 +57,7 @@ try {
       await page.goto(`${base}/app/lessons/18?lang=${lang}`);
       await page.locator(".is-auth-ready").waitFor();
       assert.equal(await page.locator("article[data-slug]").count(), 10);
-      assert.equal(
-        await page
-          .locator(".lesson-media, .lesson-observe, [data-quiz]")
-          .count(),
-        0,
-      );
+      assert.equal(await page.locator(".lesson-media video").count(), 10);
       const slug = await page
         .locator("article[data-slug]:visible")
         .getAttribute("data-slug");

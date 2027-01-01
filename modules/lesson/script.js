@@ -48,6 +48,10 @@
       if (i === index) links[i].setAttribute('aria-current', 'true');
       else links[i].removeAttribute('aria-current');
     });
+    // Only load the visible clip and the next one, not the whole lesson.
+    [index, index + 1].forEach((i) => {
+      if (articles[i]) articles[i].querySelectorAll('video').forEach((video) => { video.preload = i === index ? 'auto' : 'metadata'; });
+    });
     previous.disabled = index === 0;
     next.disabled = index === articles.length - 1;
     root.querySelector('[data-position]').textContent = SH.t('lesson.position', { n: index + 1, total: articles.length });

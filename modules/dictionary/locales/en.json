@@ -35,7 +35,7 @@
   "dictionary.collection.name": "Signs with video",
   "dictionary.collection.filter": "Signs with video",
   "dictionary.collection.label": "Library",
-  "dictionary.collection.summary": "Added {n} words with videos from your folder. Select “Your video collection” to view them separately.",
+  "dictionary.collection.summary": "{n} words with a sample video.",
   "dictionary.collection.notice": "Video from your collection.",
   "dictionary.collection.unassigned": "Sign library",
   "dictionary.collection.related": "Other words in this video collection",

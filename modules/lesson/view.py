@@ -42,7 +42,7 @@ def context(request):
                 f'aria-pressed="{esc(str(rate == "1").lower())}">{esc(t[key])}</button>'
                 for rate, key in (('0.5', 'lesson.video.half'), ('0.75', 'lesson.video.three_quarters'), ('1', 'lesson.video.normal')))
             video = (
-                f'<video src="{esc(source)}" preload="metadata" playsinline muted controls '
+                f'<video src="{esc(source)}" preload="{'metadata' if index == 1 else 'none'}" playsinline muted controls '
                 f'aria-label="{esc(t["lesson.video.label"].replace("{word}", word))}"></video>'
                 f'<div class="lesson-video-controls" data-video-controls hidden role="group" aria-label="{esc(t["lesson.video.controls"])}">'
                 f'<button type="button" class="sh-chip" data-play aria-pressed="false">{esc(t["lesson.video.play"])}</button>'

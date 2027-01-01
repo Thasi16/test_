@@ -70,3 +70,6 @@ postgres-data/
 /backend/legacy_site/
 .vercel/
 .checkouts/
+
+# Sample clips copied from static/ during the Vercel build
+/frontend/public/static/

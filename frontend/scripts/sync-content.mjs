@@ -4,6 +4,7 @@ import {
   mkdir,
   readdir,
   copyFile,
+  cp,
 } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -69,6 +70,14 @@ for (const name of ["logo-horizontal.webp", "mascot.webp", "favicon.png"]) {
     path.join(root, "static/assets", name),
     path.join(frontend, "public/assets", name),
   );
+}
+// On Vercel the sample clips are static files of this service, served by the CDN.
+// Locally /static/* still goes to the backend, so no second copy is needed.
+if (process.env.VERCEL === "1") {
+  const videos = "static/media/local-videos";
+  await cp(path.join(root, videos), path.join(frontend, "public", videos), {
+    recursive: true,
+  });
 }
 console.log(
   `Synced ${Object.keys(dictionaries.vi).length} original keys per locale and unchanged brand assets.`,

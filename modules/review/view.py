@@ -15,7 +15,7 @@ def context(request):
         if len(video_signs) < 2:
             raise request.NotFound()
         return {
-            'review.video_count': str(len(video_signs)),
+            'review.video_count': str(min(c.VIDEO_QUIZ_SIZE, len(video_signs))),
             'review.video_quiz_url': request.url('/app/review/quiz/video'),
             'review.sample_slugs': sample_slugs,
         }
@@ -37,9 +37,10 @@ def context(request):
             f'<p>{esc(c.text(sign["meaning"], locale))}</p></li>' for sign in signs)
         return {
             'review.heading': t['review.video_quiz.heading'],
-            'review.lesson_title': t['review.video_quiz.lead'].replace('{n}', str(len(signs))),
+            'review.lesson_title': t['review.video_quiz.lead'].replace('{n}', str(min(c.VIDEO_QUIZ_SIZE, len(signs)))),
             'review.lesson_id': 'video',
             'review.quiz_mode': 'video',
+            'review.quiz_total': str(min(c.VIDEO_QUIZ_SIZE, len(signs))),
             'review.quiz.rule': t['review.video_quiz.rule'],
             'review.sample.html': '',
             'review.sample_slugs': sample_slugs,
@@ -60,6 +61,7 @@ def context(request):
         'review.lesson_title': c.text(lesson['title'], locale),
         'review.lesson_id': str(lesson['id']),
         'review.quiz_mode': 'lesson',
+        'review.quiz_total': str(len(signs)),
         'review.sample.html': sample(lesson),
         'review.sample_slugs': sample_slugs,
         'review.reading.html': reading,

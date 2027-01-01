@@ -24,6 +24,7 @@
     { "source": "/api/:path*", "destination": { "service": "backend" } },
     { "source": "/app/:path*", "destination": { "service": "backend" } },
     { "source": "/login/:path*", "destination": { "service": "backend" } },
+    { "source": "/static/media/local-videos/:path*", "destination": { "service": "frontend" } },
     { "source": "/static/:path*", "destination": { "service": "backend" } },
     { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
