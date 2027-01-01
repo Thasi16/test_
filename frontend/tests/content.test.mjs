@@ -38,7 +38,7 @@ test("all source translations are preserved, including VI/EN motion controls", a
   assert.ok(Object.keys(generated.vi).length >= 501);
 });
 test("logo and mascot are identical to the original assets", async () => {
-  for (const name of ["logo-horizontal.png", "mascot.png"]) {
+  for (const name of ["logo-horizontal.webp", "mascot.webp", "favicon.png"]) {
     const digest = async (path) =>
       createHash("sha256")
         .update(await readFile(new URL(path, root)))

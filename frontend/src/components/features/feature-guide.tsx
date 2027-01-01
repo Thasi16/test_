@@ -109,7 +109,7 @@ export function FeatureGuide({ locale }: { locale: Locale }) {
               <span>✳</span>
             </div>
             <Image
-              src="/assets/mascot.png"
+              src="/assets/mascot.webp"
               alt={t["a11y.mascot"]}
               width={1351}
               height={1164}

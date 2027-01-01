@@ -8,7 +8,7 @@ export default async function NotFound() {
   return (
     <main id="main" className="state-page shell">
       <Image
-        src="/assets/mascot.png"
+        src="/assets/mascot.webp"
         width={1351}
         height={1164}
         sizes="240px"

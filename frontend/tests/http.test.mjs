@@ -136,7 +136,7 @@ for (const locale of ["vi", "en"]) {
       assert.ok(next > position);
       position = next;
     }
-    for (const asset of ["/assets/logo-horizontal.png", "/assets/mascot.png"])
+    for (const asset of ["/assets/logo-horizontal.webp", "/assets/mascot.webp"])
       assert.equal((await fetch(base + asset)).status, 200);
     for (const path of [
       "/app/courses",

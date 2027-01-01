@@ -10,7 +10,7 @@ import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
-  icons: { icon: "/assets/mascot.png" },
+  icons: { icon: "/assets/favicon.png" },
 };
 export const viewport: Viewport = {
   width: "device-width",

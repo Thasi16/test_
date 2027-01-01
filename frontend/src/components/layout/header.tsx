@@ -40,7 +40,7 @@ export async function Header({ locale }: { locale: Locale }) {
           className="brand"
         >
           <Image
-            src="/assets/logo-horizontal.png"
+            src="/assets/logo-horizontal.webp"
             alt={t["site.name"]}
             width={2172}
             height={724}

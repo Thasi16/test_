@@ -14,7 +14,7 @@ export function Footer({ locale }: { locale: Locale }) {
               className="footer-brand"
             >
               <Image
-                src="/assets/logo-horizontal.png"
+                src="/assets/logo-horizontal.webp"
                 width={2172}
                 height={724}
                 alt={t["site.name"]}
