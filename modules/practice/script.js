@@ -289,7 +289,7 @@
   const score = find('[data-ai-score]');
   const replayButton = find('[data-score-replay]');
   const aiLang = SH.locale === 'en' ? 'en' : 'vi';
-  let aiParts = null, tracker = null, samples = null;
+  let aiParts = null, tracker = null, sample = null;
   let aiReady = false, aiBusy = false, aiWaiting = false, aiGeneration = 0, graded = null, stopReplay = () => {};
   const megabytes = (bytes) => (bytes / 1e6).toFixed(0);
   const aiSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -360,13 +360,13 @@
         switched() { if (!stream) return; aiReady = true; aiPaint(); aiStatus.textContent = SH.t('practice.ai.ready'); },
         failed() { aiClear(); aiStatus.textContent = SH.t('practice.ai.failed'); },
       } });
-      const loadSamples = async () => {
-        if (samples || ai.dataset.aiScored !== 'true') return;
-        const response = await fetch('/assets/ai/model/samples.json', { cache: 'no-cache' });
+      const loadSample = async () => {
+        if (sample || ai.dataset.aiScored !== 'true') return;
+        const response = await fetch('/assets/ai/model/samples/' + encodeURIComponent(slug) + '.json', { cache: 'no-cache' });
         if (!response.ok) throw new Error('download_failed');
-        samples = await response.json();
+        sample = await response.json();
       };
-      await Promise.all([tracker.load(), loadSamples()]);
+      await Promise.all([tracker.load(), loadSample()]);
       if (!current || current !== stream) return;
       aiProgress.hidden = true;
       tracker.watch(stream);
@@ -433,8 +433,7 @@
     find('[data-ai-tip]').textContent = advice ? SH.t('practice.ai.tip.' + advice) : '';
     aiResult.hidden = false;
     aiStatus.textContent = SH.t('practice.ai.done');
-    const sign = samples && samples.signs.find((item) => item.slug === slug);
-    if (sign) showScore(sign, result);
+    if (sample) showScore(sample, result);
   }
 
   function showScore(sign, result) {
@@ -462,7 +461,7 @@
     compare.hidden = !open;
     replayButton.setAttribute('aria-expanded', String(open));
     replayButton.textContent = SH.t(open ? 'practice.score.replay.close' : 'practice.score.replay.open');
-    if (open && graded) stopReplay = aiParts.playReplay(find('[data-score-canvas]'), graded, samples.fps);
+    if (open && graded) stopReplay = aiParts.playReplay(find('[data-score-canvas]'), graded, sample.fps);
   });
 
   // Phím Space bật camera rồi ghi hình; đang gõ chữ hoặc đang chọn nút khác thì giữ nguyên.
