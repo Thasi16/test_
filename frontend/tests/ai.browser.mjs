@@ -17,11 +17,19 @@ async function run(lang) {
     const context = await browser.newContext({ viewport: { width: lang === "vi" ? 390 : 1440, height: 1000 }, permissions: ["camera"] });
     await context.addInitScript(() => localStorage.setItem("signhearing_onboarding_v1", "skipped"));
     const page = await context.newPage();
-    const sent = [], errors = [];
+    const sent = [], errors = [], saved = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (/Content.Security.Policy|Browser AI/i.test(message.text())) errors.push(message.text()); });
     context.on("request", (request) => {
       const url = new URL(request.url());
+      // Chỉ điểm số được gửi về tài khoản, đúng các trường dưới đây.
+      if (request.method() === "POST" && url.pathname === "/api/learning/events" && request.postDataJSON().type === "practice") {
+        const { type, id, event_id, ai, ...rest } = request.postDataJSON();
+        assert.deepEqual(rest, {}); assert.ok(type && id && event_id);
+        assert.deepEqual(Object.keys(ai).sort(), ["hand", "other", "passed", "position", "total"]);
+        saved.push(id);
+        return;
+      }
       if (request.method() !== "GET" || (url.protocol.startsWith("http") && url.origin !== new URL(base).origin)) sent.push(`${request.method()} ${url.href}`);
     });
     const open = async (slug) => {
@@ -56,7 +64,11 @@ async function run(lang) {
     await page.locator("[data-score-replay]").click();
     await page.locator("[data-score-canvas]:visible").waitFor();
     assert.equal(await wide(), true);
-    assert.equal(await page.locator("[data-history] li").count(), 0);
+    // Điểm vừa chấm vào lịch sử ngay, và còn đó ở trang Tiến độ.
+    const total = (await page.locator("[data-score-total]").innerText()).trim();
+    await page.waitForFunction((text) => [...document.querySelectorAll("[data-history] li strong")].some((item) => item.textContent.includes(text)), total);
+    assert.match(await page.locator("[data-ai-status]").innerText(), /Đã lưu điểm|Score saved/);
+    assert.deepEqual(saved, ["thuc-day"]);
     if (process.env.AI_TEST_SHOTS) await page.screenshot({ path: `${process.env.AI_TEST_SHOTS}/practice-${lang}.png`, fullPage: true });
 
     // Tắt camera giữa chừng thì hủy lượt ghi; bật lại thì ghi được tiếp.
@@ -71,6 +83,13 @@ async function run(lang) {
     await record.click();
     await result.waitFor({ timeout: 40000 });
 
+    await page.goto(`${base}/app/progress?lang=${lang}`);
+    await page.locator("[data-practice-content] tbody tr").first().waitFor();
+    assert.ok((await page.locator("[data-practice-content]").innerText()).includes(total));
+    assert.equal(await wide(), true);
+    if (process.env.AI_TEST_SHOTS) await page.screenshot({ path: `${process.env.AI_TEST_SHOTS}/progress-${lang}.png`, fullPage: true });
+    saved.length = 0;
+
     // Từ chỉ có nhận diện: có kết quả nhưng không có điểm.
     await open("cai-quan");
     await page.locator("[data-camera-start]").click();
@@ -78,6 +97,7 @@ async function run(lang) {
     await record.click();
     await result.waitFor({ timeout: 40000 });
     assert.equal(await score.isVisible(), false);
+    assert.deepEqual(saved, [], "recognition without a score is not saved");
 
     // Từ AI chưa học: camera vẫn làm gương, không tải AI, vẫn lưu được checklist.
     await open("xin-chao");
@@ -92,4 +112,4 @@ async function run(lang) {
 }
 
 await Promise.all([run("vi"), run("en")]);
-console.log("PASS: Space key, recognition, scoring, replay, cancel and unsupported signs on mobile and desktop; nothing left the browser.");
+console.log("PASS: Space key, recognition, scoring, replay, history, cancel and unsupported signs on mobile and desktop; only scores left the browser.");

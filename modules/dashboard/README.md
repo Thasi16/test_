@@ -34,7 +34,7 @@ Mở DevTools Console: `SH.store.setLessonState(1,'in_progress')`, `SH.store.mar
 - Server render lời chào, mascot, bài mở đầu tiên và bốn lối tắt; khi không có JavaScript, số liệu để “—”. Nếu không có bài mở, dẫn về lộ trình.
 - JavaScript đọc `SH.store.summary()`, chọn bài từ hoạt động gần nhất dạng bài học/ký hiệu, rồi tới bài mở đầu tiên chưa hoàn thành. Khi hoàn thành hết bài mở, gợi ý ôn tập. Dashboard không ghi tiến độ.
 - Cập nhật ngay khi nhận `sh:store`, gồm trạng thái bài, nhãn nội dung mẫu, số ký hiệu đã xem và bốn số liệu.
-- “Nên luyện lại” lấy tối đa bốn ký hiệu theo lượt tự đánh giá gần nhất, bỏ ký hiệu đã tick đủ năm mục và nội dung không còn mở. Yêu thích hiển thị tối đa bốn ký hiệu.
+- “Nên luyện lại” lấy tối đa bốn ký hiệu theo lượt luyện gần nhất, bỏ ký hiệu đã tick đủ năm mục hoặc được AI chấm đạt và nội dung không còn mở. Yêu thích hiển thị tối đa bốn ký hiệu.
 - Mọi nội dung động được escape ở server hoặc gán bằng `textContent` ở trình duyệt. Chuỗi VI/EN nằm trong locales của module.
 
 ## Kiểm tra tự động

@@ -31,6 +31,8 @@
 .m-progress td,.m-progress th{padding:14px 16px;border-top:1px solid var(--line);vertical-align:top}
 .m-progress td a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .m-progress td .sh-badge{margin:4px 0 0 8px}
+.m-progress td .is-low{color:#b3243b}
+.m-progress td .is-good{color:#0b7a63}
 .m-progress time{white-space:nowrap}
 .m-progress .progress-latest-score{display:block;margin-bottom:4px;font-variant-numeric:tabular-nums}
 .m-progress .progress-signs{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px}
@@ -47,6 +49,9 @@
   .m-progress .progress-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .m-progress .progress-calendar{grid-template-columns:repeat(10,minmax(0,1fr))}
   .m-progress .progress-table-wrap table{min-width:560px}
+  .m-progress [data-practice-content] table{min-width:0}
+  .m-progress [data-practice-content] td,.m-progress [data-practice-content] th{padding:12px 10px}
+  .m-progress [data-practice-content] time{white-space:normal}
   .m-progress .progress-module-head{align-items:start;flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){

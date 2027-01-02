@@ -9,6 +9,7 @@
   const dateTime = new Intl.DateTimeFormat(locale, {dateStyle:'medium', timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
   const dayDate = new Intl.DateTimeFormat(locale, {dateStyle:'full',timeZone:'Asia/Ho_Chi_Minh'});
   const shortDate = new Intl.DateTimeFormat(locale, {dateStyle:'medium',timeZone:'Asia/Ho_Chi_Minh'});
+  const percent = new Intl.NumberFormat(locale, {minimumFractionDigits:1,maximumFractionDigits:1});
   const checks = ['handshape', 'location', 'orientation', 'movement', 'expression'];
   function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -51,12 +52,18 @@
     const records = newest(SH.store.practiceLog()).slice(0,10);
     if (!records.length) { empty(target, 'practice'); return; }
     const body = table(target, translated('practice.caption'),
-      [translated('table.time'), translated('table.sign'), translated('table.checks')]);
+      [translated('table.time'), translated('table.sign'), translated('table.result')]);
     records.forEach(record => {
       const row = node('tr'); cell(row, time(record.at));
       const word = cell(row, signLabel(record.slug)); if (sampleSigns.has(record.slug)) word.append(sample());
-      const count = checks.filter(key => record.checklist && record.checklist[key] === true).length;
-      cell(row, node('span', translated('checks', {n:count}))); body.append(row);
+      if (record.ai) {
+        const key = record.ai.passed ? 'ai.passed' : record.ai.other ? 'ai.other' : 'ai.failed';
+        cell(row, node('span', translated(key, {score:percent.format(record.ai.total) + '%',word:record.ai.other}), record.ai.passed ? 'is-good' : 'is-low'));
+      } else {
+        const count = checks.filter(key => record.checklist && record.checklist[key] === true).length;
+        cell(row, node('span', translated('checks', {n:count})));
+      }
+      body.append(row);
     });
   }
   function quiz(snapshot) {

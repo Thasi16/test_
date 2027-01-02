@@ -6,6 +6,7 @@ Code đã được tích hợp trong repository. **Chưa kết nối hoặc thay
 
 1. Mở đúng Supabase Project → SQL Editor → New query.
 2. Chạy **toàn bộ** [supabase/migrations/202611080001_learning_auth.sql](supabase/migrations/202611080001_learning_auth.sql), gồm `begin` và `commit`.
+   Sau đó chạy toàn bộ [supabase/migrations/202701020001_ai_scores.sql](supabase/migrations/202701020001_ai_scores.sql) để lưu điểm AI vào lịch sử. Nếu chạy lại file đầu thì chạy lại file này ngay sau đó.
 3. Kiểm tra bảy bảng: `profiles`, `lesson_progress`, `viewed_signs`, `favorite_signs`, `practice_sessions`, `quiz_attempts`, `study_activities`.
 4. Mỗi bảng phải bật RLS và có policy `sh_select_own` dành cho `authenticated`. `anon` không có quyền đọc dữ liệu cá nhân. Ghi dữ liệu chỉ qua RPC `sh_record_learning_event`; `sh_learning_snapshot` đọc dưới RLS của user.
 
@@ -65,7 +66,7 @@ Giữ nguyên `vercel.json`: `/api/*`, `/app/*`, `/login/*`, `/static/*` vẫn v
 
 `SH.store` giữ giao diện đọc đồng bộ cho module, nhưng chờ tải dữ liệu tài khoản trước khi render. Mọi thao tác ghi đều chờ server xác nhận, sau đó nạp lại snapshot. Có thông báo lỗi và thử lại; UUID của một lượt luyện/quiz được giữ khi thử lại để tránh nhân đôi. Lesson progress không bị hạ từ completed xuống in_progress. Bài học hoàn thành khi quiz của bài đạt ít nhất 80%; bài video tổng hợp không hoàn thành bài học cụ thể.
 
-Checklist luyện tập là **tự đánh giá**, camera không được tải lên. Quiz hiện lưu kết quả từ trình nhận diện trắc nghiệm chạy trong browser, backend kiểm tra curriculum, số câu và giới hạn điểm; đây không phải hệ thống thi chống gian lận. Không thay đổi hoặc thêm AI chấm điểm giả.
+Checklist luyện tập là **tự đánh giá**. Điểm AI do trình duyệt tính, chỉ gửi con số; camera không được tải lên. Quiz hiện lưu kết quả từ trình nhận diện trắc nghiệm chạy trong browser, backend kiểm tra curriculum, số câu và giới hạn điểm; đây không phải hệ thống thi chống gian lận. Không thay đổi hoặc thêm AI chấm điểm giả.
 
 Streak chỉ đọc `study_activities`, được ghi cùng transaction khi hoàn tất tự luyện, nộp quiz hoặc hoàn thành bài. Đăng nhập, mở bài, xem ký hiệu và yêu thích không tạo ngày học. Timestamp do PostgreSQL đặt, lưu `timestamptz` với thời điểm UTC; client không được ghi/backdate trực tiếp. Ngày học quy đổi sang `Asia/Ho_Chi_Minh`, nhiều hoạt động cùng ngày chỉ tăng một ngày streak. Current streak giữ nguyên nếu đã học hôm qua và hôm nay chưa học; về 0 khi bỏ trọn một ngày. Longest streak dùng toàn bộ lịch sử. Calendar hiển thị đúng 30 ngày giờ Việt Nam.
 

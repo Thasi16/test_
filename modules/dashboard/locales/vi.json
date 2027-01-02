@@ -26,7 +26,7 @@
   "dashboard.stats.signs": "Ký hiệu đã xem",
   "dashboard.stats.signs.note": "Trong các bài học",
   "dashboard.stats.practice": "Lượt tự luyện",
-  "dashboard.stats.practice.note": "Lượt tự đánh giá đã lưu",
+  "dashboard.stats.practice.note": "Lượt AI chấm và tự đánh giá đã lưu",
   "dashboard.stats.quiz": "Lượt kiểm tra",
   "dashboard.stats.quiz.note": "Bài kiểm tra đã nộp",
   "dashboard.nojs": "Bật JavaScript để xem tiến độ trong tài khoản.",
@@ -40,8 +40,9 @@
   "dashboard.shortcut.review": "Ôn tập",
   "dashboard.shortcut.review.note": "Ôn bằng thẻ ghi nhớ và kiểm tra theo bài.",
   "dashboard.retry.title": "Nên luyện lại",
-  "dashboard.retry.note": "Dựa trên lượt tự đánh giá gần nhất của mỗi ký hiệu.",
+  "dashboard.retry.note": "Dựa trên lượt luyện gần nhất của mỗi ký hiệu.",
   "dashboard.retry.count": "Tự đánh giá: {n}/5 mục",
+  "dashboard.retry.ai": "AI chấm: {n}%, chưa đạt",
   "dashboard.favorites.title": "Ký hiệu yêu thích",
   "dashboard.favorites.note": "Một vài ký hiệu bạn đã lưu để dễ tìm lại."
 }

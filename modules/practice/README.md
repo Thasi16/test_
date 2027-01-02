@@ -8,7 +8,7 @@ Người học đặt video mẫu cạnh **gương camera**, tự so sánh và t
 
 Bật camera thì trang mở AI từ `/assets/ai/engine.js` (MediaPipe và model ONNX 400 từ) ngay trên máy người học. Hình camera không lưu và không gửi đi.
 Ghi hình hoặc phím Space: đếm ngược 3 giây, ghi 4 giây, rồi nhận diện. Từ có trong `scored` của `data/ai-labels.json` được chấm điểm theo video mẫu; từ khác chỉ nhận diện; từ không có trong `recognized` thì camera chỉ làm gương.
-Kết quả AI không ghi vào lịch sử checklist. Chi tiết: [AI trong trình duyệt](../../docs/AI-TRONG-TRINH-DUYET.md). Test: `frontend/tests/ai.browser.mjs`.
+Mỗi lượt được chấm điểm thì tự lưu vào lịch sử qua `SH.store.addAiScore` (điểm tổng, bàn tay, vị trí, đạt hay chưa, từ bị nhận nhầm); lượt không có điểm thì không lưu. Cần chạy `supabase/migrations/202701020001_ai_scores.sql`, chưa chạy thì trang chấm như cũ và không lưu. Chi tiết: [AI trong trình duyệt](../../docs/AI-TRONG-TRINH-DUYET.md). Test: `frontend/tests/ai.browser.mjs`.
 
 ## File của bạn
 `page.html` (chọn ký hiệu), `session.html` (phiên luyện), `view.py` (đã kiểm tra slug → 404), `style.css`, `script.js`, `locales/*.json` (key `practice.*`).

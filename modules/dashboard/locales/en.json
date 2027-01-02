@@ -26,7 +26,7 @@
   "dashboard.stats.signs": "Signs viewed",
   "dashboard.stats.signs.note": "Within your lessons",
   "dashboard.stats.practice": "Practice attempts",
-  "dashboard.stats.practice.note": "Saved self-assessments",
+  "dashboard.stats.practice.note": "Saved AI scores and self-assessments",
   "dashboard.stats.quiz": "Quiz attempts",
   "dashboard.stats.quiz.note": "Quizzes submitted",
   "dashboard.nojs": "Enable JavaScript to view your account progress.",
@@ -40,8 +40,9 @@
   "dashboard.shortcut.review": "Review",
   "dashboard.shortcut.review.note": "Revisit flashcards and take a quiz for each lesson.",
   "dashboard.retry.title": "Worth practising again",
-  "dashboard.retry.note": "Based on your latest self-assessment for each sign.",
+  "dashboard.retry.note": "Based on your latest attempt at each sign.",
   "dashboard.retry.count": "Self-assessment: {n}/5 items",
+  "dashboard.retry.ai": "AI score: {n}%, not passed",
   "dashboard.favorites.title": "Favourite signs",
   "dashboard.favorites.note": "A few of the signs you have saved to find again easily."
 }

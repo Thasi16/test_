@@ -94,12 +94,13 @@
     latest.forEach((entry) => {
       const item = sign(entry.slug);
       const count = checklistKeys.filter((key) => entry.checklist && entry.checklist[key] === true).length;
-      if (item && count < checklistKeys.length && retry.length < 4) retry.push({ item, count });
+      const done = entry.ai ? entry.ai.passed : count === checklistKeys.length;
+      const note = entry.ai ? t('dashboard.retry.ai', { n: Math.floor(entry.ai.total) }) : t('dashboard.retry.count', { n: count });
+      if (item && !done && retry.length < 4) retry.push({ item, note });
     });
     const retryList = find('[data-retry-list]');
     retryList.replaceChildren();
-    retry.forEach(({ item, count }) => retryList.appendChild(signItem(item, '/app/practice/',
-      t('dashboard.retry.count', { n: count }))));
+    retry.forEach(({ item, note }) => retryList.appendChild(signItem(item, '/app/practice/', note)));
     find('[data-retry-section]').hidden = retry.length === 0;
 
     const favorites = store.favorites().map(sign).filter(Boolean).slice(0, 4);
