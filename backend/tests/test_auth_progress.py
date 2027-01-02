@@ -200,6 +200,34 @@ def test_progress_requires_verified_user_and_validates_content(client, upstream)
     )
 
 
+def test_ai_scores_are_numbers_only_and_consistent(client, upstream):
+    client.cookies.set("sh_access", "valid")
+    ai = {"total": 87.3, "hand": 90, "position": 85.5, "passed": True, "other": None}
+    event = {"type": "practice", "id": "am", "event_id": str(uuid4()), "ai": ai}
+
+    def status(body):
+        return client.post("/api/learning/events", json=body, headers=HEADERS).status_code
+
+    assert status(event) == 200
+    saved = json.loads(upstream[-1].content)["event"]
+    assert saved["ai"] == ai and saved["checklist"] is None
+    assert status(dict(event, ai=dict(ai, passed=False, other="Ăn"))) == 200
+    for bad in (
+        {"total": 101},
+        {"hand": -1},
+        {"total": 60},  # cannot be passed below 85
+        {"passed": False},
+        {"other": "Ăn"},  # looked like another sign, so not passed
+        {"image": "data:image/png;base64,AAAA"},
+    ):
+        assert status(dict(event, ai=dict(ai, **bad))) == 422, bad
+    checklist = dict.fromkeys(
+        ["handshape", "location", "orientation", "movement", "expression"], True
+    )
+    assert status(dict(event, checklist=checklist)) == 422
+    assert status(dict(event, event_id=None)) == 422
+
+
 def test_account_switch_cannot_write_old_tab_data(client, upstream):
     client.cookies.set("sh_access", "other")
     response = client.post(

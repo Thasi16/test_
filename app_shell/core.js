@@ -134,6 +134,11 @@
     addPractice(slug, checklist, eventId) {
       return write({type:'practice', id:slug, checklist:copy(checklist), event_id:eventId || crypto.randomUUID()});
     },
+    // False until migration 202701020001_ai_scores.sql has run on the database.
+    savesAiScores: () => state.ai_scores === true,
+    addAiScore(slug, score, eventId) {
+      return write({type:'practice', id:slug, ai:copy(score), event_id:eventId || crypto.randomUUID()});
+    },
     isFavorite: slug => state.favorites.includes(slug),
     favorites: () => state.favorites.slice(),
     toggleFavorite(slug) {

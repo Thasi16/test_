@@ -25,8 +25,10 @@ function runtime({
   failWrite = false,
   bootstrap = false,
   bootstrapError = false,
+  aiScores = false,
 } = {}) {
   let state = initial();
+  if (aiScores) state.ai_scores = true;
   const calls = [],
     redirects = [],
     events = [];
@@ -96,6 +98,7 @@ function runtime({
           state.practice.push({
             slug: event.id,
             checklist: event.checklist,
+            ai: event.ai,
             at: "2026-11-08T00:00:00Z",
           });
         if (event.type === "sign")
@@ -147,6 +150,31 @@ test("hydrate server data before use, save asynchronously, use the verified subj
   assert.equal(await run.SH.store.addPractice("am", checks), true);
   assert.equal(run.SH.store.summary().practiceCount, 1);
   assert.ok(run.events.some((event) => event.detail.type === "practice"));
+});
+
+test("AI scores are saved only when the database supports them", async () => {
+  const run = runtime();
+  await run.SH.ready;
+  assert.equal(run.SH.store.savesAiScores(), false);
+  const supported = runtime({ aiScores: true });
+  await supported.SH.ready;
+  assert.equal(supported.SH.store.savesAiScores(), true);
+  const score = {
+    total: 87.3,
+    hand: 90,
+    position: 85.5,
+    passed: true,
+    other: null,
+  };
+  assert.equal(await supported.SH.store.addAiScore("am", score), true);
+  const sent = JSON.parse(
+    supported.calls.find((call) => call.path.endsWith("/events")).body,
+  );
+  assert.equal(sent.type, "practice");
+  assert.ok(sent.event_id);
+  assert.deepEqual(sent.ai, score);
+  assert.equal(supported.SH.store.practiceLog()[0].ai.total, 87.3);
+  assert.equal(supported.SH.store.summary().practiceCount, 1);
 });
 
 test("a failed save never reports success or increments progress", async () => {

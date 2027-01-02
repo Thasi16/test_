@@ -12,6 +12,20 @@ from app.services import supabase as sb
 router = APIRouter(prefix="/api/learning", tags=["learning"])
 
 
+PASS_SCORE = 85  # same as PASS in frontend/public/assets/ai/score.js
+
+
+class AiScore(BaseModel):
+    """Numbers only: the browser scores the sign, camera images never reach the server."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    total: float = Field(ge=0, le=100)
+    hand: float = Field(ge=0, le=100)
+    position: float = Field(ge=0, le=100)
+    passed: bool
+    other: str | None = Field(default=None, min_length=1, max_length=80)
+
+
 class LearningEvent(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     type: Literal["lesson", "sign", "favorite", "practice", "quiz"]
@@ -20,6 +34,7 @@ class LearningEvent(BaseModel):
     state: Literal["in_progress", "completed"] | None = None
     on: bool | None = None
     checklist: dict[str, bool] | None = None
+    ai: AiScore | None = None
     score: int | None = None
     total: int | None = None
 
@@ -77,7 +92,11 @@ def validate_event(body: LearningEvent):
     )
     if body.type == "practice":
         keys = {"handshape", "location", "orientation", "movement", "expression"}
-        invalid |= body.checklist is None or set(body.checklist) != keys
+        if body.ai:
+            passed = body.ai.total >= PASS_SCORE and not body.ai.other
+            invalid |= body.checklist is not None or body.ai.passed != passed
+        else:
+            invalid |= body.checklist is None or set(body.checklist) != keys
     if body.type == "quiz":
         total = content.video_quiz_total(body.id)
         invalid |= (

@@ -196,7 +196,13 @@
   });
 
   function paintHistory() {
-    const entries = SH.store.practiceLog().filter((entry) => entry.slug === slug).reverse().slice(0, 10);
+    const attempts = SH.store.practiceLog().filter((entry) => entry.slug === slug);
+    const entries = attempts.slice().reverse().slice(0, 10);
+    // Lượt ký giống từ khác không tính là điểm cao nhất của từ này.
+    const scores = attempts.filter((entry) => entry.ai && !entry.ai.other).map((entry) => entry.ai.total);
+    const best = find('[data-history-best]');
+    best.hidden = scores.length === 0;
+    best.textContent = scores.length ? SH.t('practice.history.best', { score: percent(Math.max(...scores)) }) : '';
     const history = find('[data-history]');
     history.replaceChildren();
     const formatter = new Intl.DateTimeFormat(SH.locale === 'en' ? 'en-GB' : 'vi-VN', {
@@ -212,8 +218,14 @@
         time.textContent = formatter.format(date);
       }
       const score = document.createElement('strong');
-      const n = keys.filter((key) => entry.checklist && entry.checklist[key] === true).length;
-      score.textContent = SH.t('practice.history.score', { n });
+      if (entry.ai) {
+        score.textContent = SH.t(entry.ai.passed ? 'practice.history.ai.passed'
+          : entry.ai.other ? 'practice.history.ai.other' : 'practice.history.ai.failed', { score: percent(entry.ai.total), word: entry.ai.other });
+        score.className = entry.ai.passed ? 'is-good' : 'is-low';
+      } else {
+        const n = keys.filter((key) => entry.checklist && entry.checklist[key] === true).length;
+        score.textContent = SH.t('practice.history.score', { n });
+      }
       item.append(time, score);
       history.appendChild(item);
     });
@@ -416,6 +428,17 @@
     }));
   }
 
+  // Chỉ gửi con số; hình camera và khung xương vẫn ở trên máy người học.
+  async function saveScore(value) {
+    if (!SH.store.savesAiScores()) return;
+    const round = (number) => Math.round(number * 10) / 10;
+    const generation = aiGeneration;
+    aiStatus.textContent = SH.t('practice.ai.saving');
+    const ok = await SH.store.addAiScore(slug, { total: round(value.total), hand: round(value.hand),
+      position: round(value.position), passed: value.passed, other: value.other || null });
+    if (generation === aiGeneration) aiStatus.textContent = SH.t(ok ? 'practice.ai.saved' : 'practice.ai.save_failed');
+  }
+
   function aiShow(result) {
     if (!aiWaiting) return;
     aiStop();
@@ -453,6 +476,7 @@
       return item;
     }));
     score.hidden = false;
+    saveScore(value);
   }
 
   replayButton.addEventListener('click', () => {

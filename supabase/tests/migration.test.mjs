@@ -21,6 +21,7 @@ test('fresh migration, rerun, RLS, timestamp ownership and idempotent activity w
     const migration = await readFile(new URL('../migrations/202611080001_learning_auth.sql', import.meta.url), 'utf8');
     await db.exec(migration);
     await db.exec(migration);
+    const aiScores = await readFile(new URL('../migrations/202701020001_ai_scores.sql', import.meta.url), 'utf8');
     const a = '11111111-1111-4111-8111-111111111111';
     const b = '22222222-2222-4222-8222-222222222222';
     await db.query(`insert into auth.users(id,raw_user_meta_data) values ($1,'{"display_name":"A"}'),($2,'{"display_name":"B"}')`, [a,b]);
@@ -45,6 +46,7 @@ test('fresh migration, rerun, RLS, timestamp ownership and idempotent activity w
       at:'2000-01-01T00:00:00Z',user_id:b};
     await record(practice); await record(practice);
     let saved = await snapshot();
+    assert.equal(saved.ai_scores, undefined);
     assert.equal(saved.practice.length, 1);
     assert.equal(saved.activities.length, 1);
     assert.ok(new Date(saved.activities[0].at).getUTCFullYear() >= 2026);
@@ -60,6 +62,27 @@ test('fresh migration, rerun, RLS, timestamp ownership and idempotent activity w
     assert.equal(saved.activities.length, 3);
     await record({type:'favorite',id:'am',on:false});
     assert.deepEqual((await snapshot()).favorites, []);
+    // The second migration keeps old attempts and adds AI scores next to them.
+    await db.exec('reset role');
+    await db.exec(aiScores); await db.exec(aiScores);
+    await asUser(a);
+    const scored = {type:'practice',id:'am',event_id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',checklist:null,
+      ai:{total:87.3,hand:90,position:85.5,passed:true,other:null,image:'dropped'}};
+    await record(scored); await record(scored);
+    saved = await snapshot();
+    assert.equal(saved.ai_scores, true);
+    assert.equal(saved.practice.length, 2);
+    assert.deepEqual(saved.practice[0].checklist, practice.checklist);
+    assert.equal(saved.practice[0].ai, null);
+    assert.equal(saved.practice[1].checklist, null);
+    assert.deepEqual(saved.practice[1].ai, {total:87.3,hand:90,position:85.5,passed:true,other:null});
+    assert.equal(saved.activities.length, 4);
+    for (const bad of [{total:101}, {hand:'90'}, {position:null}, {passed:null}, {other:'x'.repeat(81)}])
+      await assert.rejects(record({...scored,event_id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',ai:{...scored.ai,...bad}}), /invalid ai score/);
+    await assert.rejects(record({...practice,event_id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',checklist:null,ai:null}), /invalid practice/);
+    await record({type:'lesson',id:'1',state:'completed'}); // the other event types still work
+    await record({...quiz,event_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',id:'2'});
+    assert.equal((await snapshot()).lessons['2'].state, 'completed');
     await asUser(b);
     saved = await snapshot();
     assert.equal(saved.profile.display_name, 'B');
@@ -69,13 +92,13 @@ test('fresh migration, rerun, RLS, timestamp ownership and idempotent activity w
     await record({...practice,user_id:a});
     assert.equal((await snapshot()).practice.length, 1);
     await asUser(a);
-    assert.equal((await snapshot()).practice.length, 1);
+    assert.equal((await snapshot()).practice.length, 2);
     await db.exec('reset role; set role anon');
     await assert.rejects(snapshot(), /permission denied/);
     await assert.rejects(record(practice), /permission denied/);
     await db.exec('reset role');
     const before = (await db.query('select count(*)::int n from public.study_activities')).rows[0].n;
-    await db.exec(migration);
+    await db.exec(migration); await db.exec(aiScores);
     assert.equal((await db.query('select count(*)::int n from public.study_activities')).rows[0].n, before);
     const rls = await db.query("select count(*)::int n from pg_class where relnamespace='public'::regnamespace and relrowsecurity and relforcerowsecurity");
     assert.equal(rls.rows[0].n, 7);
