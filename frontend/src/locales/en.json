@@ -654,7 +654,7 @@
   "practice.ai.prepare": "Get ready to record",
   "practice.ai.recording_short": "Recording",
   "practice.ai.note.scored": "Turn on the camera to open the AI (about 58 MB the first time, then kept on your device). Select Record or press Space and sign once: the AI recognizes the sign and scores it against the reference video.",
-  "practice.ai.note.recognized": "Turn on the camera to open the AI (about 58 MB the first time, then kept on your device). Select Record or press Space and sign once for recognition. This sign has no score yet; the AI only tells you whether it sees the right sign.",
+  "practice.ai.note.recognized": "Turn on the camera to open the AI (about 58 MB the first time, then kept on your device). Select Record or press Space and sign once for recognition. This sign is made at hip level, so step back until the camera sees your hips and both hands. The AI only tells you whether it sees the right sign; there is no score.",
   "practice.ai.note.unsupported": "The AI has not learned this sign yet. You can still use the camera mirror and save your checklist below.",
   "practice.ai.progress": "AI download progress",
   "practice.ai.opening": "Opening the AI…",
