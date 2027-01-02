@@ -32,7 +32,13 @@ const TIPS = {
 function show(result) {
   latest = result;
   const sign = chosen();
-  if (sign) showScore(sign, result);
+  if (sign) {
+    loading ??= loadSign(sign.slug);
+    loading.then((loaded) => { if (chosen() === sign && latest === result) showScore(loaded, result); }, () => {
+      loading = null;
+      $("problem").textContent = "Không tải được mẫu của từ này nên chưa chấm điểm. Hãy kiểm tra mạng rồi ký lại."; $("problem").hidden = false;
+    });
+  }
   const tip = TIPS[adviceFor(result)];
   $("tip").textContent = tip; $("tip").hidden = !tip; $("save").hidden = false;
   const rows = [["Trích điểm khớp mỗi khung hình", Math.round(result.landmarkMs) + " ms"],
@@ -66,7 +72,7 @@ function show(result) {
 }
 
 // --- Chấm điểm theo video mẫu ---
-let samples = null, graded = null, stopReplay = () => {};
+let samples = null, loading = null, graded = null, stopReplay = () => {};
 const percent = (value) => value.toFixed(1).replace(".", ",") + "%";
 const chosen = () => samples?.signs.find((sign) => sign.slug === $("sign").value);
 
@@ -76,6 +82,12 @@ async function loadSamples() {
   samples = await response.json();
   const sorted = [...samples.signs].sort((a, b) => a.word.localeCompare(b.word, "vi"));
   $("sign").append(...sorted.map((sign) => new Option(sign.word, sign.slug)));
+}
+// Mỗi từ một file, chỉ tải từ đang chọn.
+async function loadSign(slug) {
+  const response = await fetch(new URL(`model/samples/${slug}.json`, import.meta.url), { cache: "no-cache" });
+  if (!response.ok) throw new Error("download_failed");
+  return response.json();
 }
 loadSamples().catch((error) => {
   console.error("Browser AI:", error);
@@ -92,6 +104,8 @@ function hideScore() {
 $("sign").addEventListener("change", () => {
   const sign = chosen(), video = $("sampleVideo");
   hideScore();
+  loading = sign && loadSign(sign.slug);
+  loading?.catch(() => {}); // lỗi được báo lúc chấm
   $("sample").hidden = !sign; $("pair").classList.toggle("scoring", Boolean(sign));
   if (sign) { video.src = sign.video; video.play().catch(() => {}); $("wanted").value = sign.word; }
   else { video.removeAttribute("src"); video.load(); $("wanted").value = ""; }
@@ -128,7 +142,7 @@ $("replayButton").addEventListener("click", () => {
   $("replay").hidden = !open; $("replayButton").setAttribute("aria-expanded", String(open));
   $("replayButton").textContent = open ? "Đóng so sánh" : "Xem lại so sánh";
   stopReplay();
-  if (open) stopReplay = playReplay($("replayCanvas"), graded, samples.fps);
+  if (open) stopReplay = playReplay($("replayCanvas"), graded, graded.sign.fps);
 });
 $("again").addEventListener("click", () => {
   ($("record").hidden ? $("start") : $("record")).click();

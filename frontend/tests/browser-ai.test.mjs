@@ -82,9 +82,10 @@ test("bàn tay to do ngồi gần được thu về cỡ thường gặp, thêm 
   assert.equal(padded[2], near[0]);
 });
 
-const signs = JSON.parse(
-  await readFile(new URL("../public/assets/ai/model/samples.json", import.meta.url), "utf8"),
-).signs;
+const model = new URL("../public/assets/ai/model/", import.meta.url);
+const read = async (name) => JSON.parse(await readFile(new URL(name, model), "utf8"));
+const index = (await read("samples.json")).signs;
+const signs = await Promise.all(index.map(({ slug }) => read(`samples/${slug}.json`)));
 const sample = (slug) => signs.find((sign) => sign.slug === slug);
 const change = (frames, body, hand = body) => frames.map((frame) => ({
   body: frame.body.map((p, i) => p && (i >= 3 ? body(p) : p)),
@@ -92,6 +93,7 @@ const change = (frames, body, hand = body) => frames.map((frame) => ({
 }));
 
 test("mỗi clip mẫu tự chấm với chính nó được gần 100 điểm và đạt", () => {
+  signs.forEach((sign, i) => assert.deepEqual([sign.slug, sign.word], [index[i].slug, index[i].word]));
   for (const sign of signs) {
     const result = grade(sign, sign.frames);
     assert.ok(result.passed && result.total > 99, `${sign.word}: ${result.total}`);
@@ -131,4 +133,12 @@ test("chỉ ra ngón sai, tay thiếu, từ khác và không chấm khi mất d�
 
   assert.match(grade(sign, sign.frames.map(({ body }) => ({ body, hands: [null, null] }))).problem, /không thấy rõ/);
   assert.match(grade(sign, []).problem, /hai vai/);
+});
+
+test("từ hai tay mà mất dấu một tay thì vẫn chấm theo tay còn lại và nói rõ", () => {
+  const sign = sample("ao-thun");
+  const half = sign.frames.map(({ body, hands }) => ({ body, hands: [null, hands[1]] }));
+  const result = grade(sign, half);
+  assert.ok(result.passed, JSON.stringify(result.notes));
+  assert.ok(result.notes.some((note) => /không thấy rõ tay trái/.test(note)));
 });

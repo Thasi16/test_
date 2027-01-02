@@ -19,6 +19,7 @@ const TEXT = {
     point: (fingers, name) => `Hình bàn tay: ${fingers} của ${name} chưa đúng hướng như mẫu.`,
     noBody: "Camera chưa thấy đủ hai vai nên chưa chấm được. Hãy ngồi vào giữa khung hình rồi ký lại.",
     noHand: (which) => `Camera không thấy rõ ${which} nên lần này chưa chấm điểm. Hãy ký chậm hơn, thêm ánh sáng và giữ tay trong khung.`,
+    partly: (which) => `Camera không thấy rõ ${which}, nên điểm ngón tay chỉ tính theo tay còn lại.`,
     other: (heard, word) => `AI thấy động tác của bạn giống từ “${heard}” hơn “${word}”.`,
     bothHands: (name) => `Từ này cần cả hai tay, nhưng AI không thấy ${name} đưa lên.`,
     good: "Động tác khớp với mẫu. Rất tốt!",
@@ -39,6 +40,7 @@ const TEXT = {
     point: (fingers, name) => `Handshape: not pointing the same way as the sample on your ${name}: ${fingers}.`,
     noBody: "The camera could not see both shoulders, so there is no score. Sit in the middle of the frame and sign again.",
     noHand: (which) => `The camera could not see your ${which} clearly, so this attempt is not scored. Sign more slowly, add light and keep your hands in the frame.`,
+    partly: (which) => `The camera could not see your ${which} clearly, so the finger score only counts the other hand.`,
     other: (heard, word) => `The AI found your movement closer to “${heard}” than “${word}”.`,
     bothHands: (name) => `This sign needs both hands, but the AI did not see your ${name} raised.`,
     good: "Your movement matches the sample. Well done!",
@@ -148,15 +150,19 @@ function measure(sampleFrames, learnerFrames) {
     const placed = both.filter(([a, b]) => a.at && b.at), shaped = both.filter(([a, b]) => a.bones && b.bones);
     // Người học không đưa tay này lên khác với đưa lên mà camera không thấy.
     const used = placed.filter(([a, b]) => raised(a) && raised(b)).length >= 0.3 * pairs.length;
-    const expected = both.filter(([a]) => a.bones).length;
+    const seen = shaped.length / Math.max(1, both.filter(([a]) => a.bones).length);
+    // Hai tay chồng lên nhau thì MediaPipe hay mất một tay, nên từ hai tay chỉ cần thấy mỗi tay một phần.
+    const clear = seen >= 0.5 || (sides.length > 1 && seen >= 0.3 && shaped.length >= 4);
     return {
-      side, weights: placed.map(weight), placed, shaped, used, seen: shaped.length / Math.max(1, expected),
+      side, weights: placed.map(weight), placed, shaped, used, clear,
       position: placed.length >= 0.3 * pairs.length ? weighted(placed.map(([a, b]) => distance(a.at, b.at)), placed.map(weight)) : LOST,
       fingers: shaped.length ? TEXT.vi.fingers.map((_, f) => weighted(shaped.map(([a, b]) => fingerGaps(a, b)[f]), shaped.map(weight))) : TEXT.vi.fingers.map(() => LOST),
     };
   });
   const position = mean(hands.map((hand) => hand.position));
-  const fingers = TEXT.vi.fingers.map((_, f) => mean(hands.map((hand) => hand.fingers[f])));
+  // Tay đưa lên mà không thấy rõ thì không tính điểm ngón; cổ tay vẫn có vị trí nhờ khung xương thân.
+  const judged = hands.filter((hand) => hand.clear || !hand.used), counted = judged.some((hand) => hand.clear) ? judged : hands;
+  const fingers = TEXT.vi.fingers.map((_, f) => mean(counted.map((hand) => hand.fingers[f])));
   return { hands, position, fingers, hand: mean(fingers), pairs: pairs.map(([i, j]) => [i + from, j]) };
 }
 
@@ -168,7 +174,7 @@ export function compare(sample, learner) {
 }
 
 /** Lệch bằng đúng ngưỡng của từ thì được 85 điểm, lệch gấp đôi còn khoảng 63. */
-const points = (gap, limit) => 100 * (PASS / 100) ** ((gap / limit) ** 1.5);
+const points = (gap, limit) => 100 * (PASS / 100) ** ((Math.max(0, gap) / limit) ** 1.5);
 
 function positionNotes(hand, name, mirrored, text) {
   const notes = [], way = (axis) => hand.placed.map(([a, b]) => b.at[axis] - a.at[axis]);
@@ -223,8 +229,8 @@ export function grade(sign, learner, heard = null, lang = "vi") {
   const result = compare(sign.frames, learner), { hands, mirrored } = result;
   // Lật rồi thì tên tay cũng phải đổi lại cho đúng tay của người học.
   const nameOf = (hand) => text.hands[mirrored ? 1 - hand.side : hand.side];
-  const hidden = hands.filter((hand) => hand.used && hand.seen < 0.5);
-  if (hidden.length || !hands.some((hand) => hand.used)) {
+  const hidden = hands.filter((hand) => hand.used && !hand.clear);
+  if (!hands.some((hand) => hand.used && hand.clear)) {
     const which = hidden.length ? hidden.map(nameOf).join(text.and) : text.signingHand;
     return { problem: text.noHand(which) };
   }
@@ -239,10 +245,11 @@ export function grade(sign, learner, heard = null, lang = "vi") {
     const name = nameOf(one);
     if (!one.used) { notes.push(text.bothHands(name)); continue; }
     if (points(one.position, sign.limits.position) < PASS) notes.push(...positionNotes(one, name, mirrored, text));
-    notes.push(...fingerNotes(one, name, sign.limits.hand, text));
+    if (one.clear) notes.push(...fingerNotes(one, name, sign.limits.hand, text));
   }
   const passed = Math.round(total * 10) / 10 >= PASS && !other;
   if (passed && !notes.length) notes.push(text.good);
+  if (hidden.length) notes.push(text.partly(hidden.map(nameOf).join(text.and)));
   if (mirrored) notes.push(text.mirrored);
   return { total, passed, other, position, hand, fingers, notes: notes.slice(0, 5), pairs: result.pairs, frames: result.frames, mirrored };
 }

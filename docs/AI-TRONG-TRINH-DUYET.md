@@ -32,17 +32,30 @@ Camera (30/12/2026):
 
 ## Chấm điểm theo video mẫu
 
-`score.js` so điểm khớp của người học với `model/samples.json` (18 từ có video trên web). Không dùng model nhận diện để tính điểm.
+`score.js` so điểm khớp của người học với khung xương mẫu của từ đang học. Không dùng model nhận diện để tính điểm.
+
+398 trong 400 từ chấm được. `model/samples.json` là danh sách; mỗi từ có một file `model/samples/<slug>.json` (khoảng 24 KB), trang luyện tập chỉ tải file của từ đang học. "Cái quần" và "Quần đùi" ký ngang hông, đùi nên webcam thân trên không thấy, chỉ nhận diện.
 
 - `prepare()` đưa về tâm vai và độ rộng vai, đã bù bàn tay to khi ngồi gần. Clip mẫu lưu đúng dạng này, 15 hình/giây.
 - `align()` ghép thời gian bằng DTW, bỏ phần thừa trước và sau khi ký. Đoạn tay ở cao nhất có trọng số lớn hơn lúc đưa lên, hạ xuống.
 - Bàn tay: 1 - cosine hướng từng đốt ngón trên mặt phẳng hình, nên gồm cả độ gập và hướng xoay tay. Vị trí: khoảng cách Euclid của lòng bàn tay, tính theo độ rộng vai.
 - Tổng = 40% bàn tay + 60% vị trí, đạt từ 85. Lệch bằng `limits` của từ thì được 85 điểm. Model đoán từ khác với tin cậy từ 50% thì không đạt.
-- Mất dấu tay hơn nửa đoạn ký thì không chấm thay vì trừ điểm. Ký tay ngược với mẫu vẫn được chấm (lật lại).
+- Mất dấu tay hơn nửa đoạn ký thì không chấm thay vì trừ điểm. Từ hai tay thì mỗi tay chỉ cần thấy 30%, vì hai tay chồng nhau hay làm MediaPipe mất một tay; tay không thấy rõ thì không tính điểm ngón và trang nói rõ. Ký tay ngược với mẫu vẫn được chấm (lật lại).
 
-`limits` canh bằng 54 clip của người ký 007, 012, 022: 1,15 × trung bình của mức chung và mức riêng từng từ (phân vị 75). Kiểm tra trên 54 clip của 3 người khác (006, 008, 018): 51 đạt, 1 được 84 điểm, 2 không chấm vì mất dấu tay. Đem chấm với từ khác (918 lượt): 63 lượt vẫn từ 85 điểm nếu chỉ so động tác, 0 lượt khi có thêm model nhận diện. 5 file webcam thật: 5/5 đạt đúng từ (91 đến 93 điểm). Chưa có dữ liệu người học cố ý ký sai, và chưa có người biết ngôn ngữ ký hiệu chấm đối chiếu.
+Mẫu lấy từ clip gốc VSL400 của chính video mẫu trên web (người ký 001), không lấy từ bản nén. Bảy từ mà clip đó bị mất dấu tay nên dùng khung xương của người ký khác, video hiện trên web không đổi: Học, Quen, Tiếp tục (007); Bây giờ, Cái nồi, Thấp (đồ vật) (012); Sạch sẽ (022).
 
-Thêm từ: cần điểm khớp của clip mẫu trích bằng MediaPipe Holistic web, qua `prepare()`, và vài clip của người khác để canh `limits`.
+`limits` = 1,15 × trung bình của mức chung và mức riêng từng từ (phân vị 75), canh bằng người ký 007, 012, 022 (bảy từ trên thì thay người làm mẫu bằng 001). 18 từ đầu giữ nguyên mức cũ. Kiểm tra 380 từ mới trên 3 người khác (006, 018, 008), kèm model nhận diện:
+
+- Ký đúng từ, 1.140 clip: 997 đạt (87,5%), 93 dưới 85 điểm (thường từ 77 tới 84), 33 không chấm vì mất dấu tay, 17 đủ điểm nhưng model đoán ra từ khác.
+- Lấy clip của từ khác, 7.584 lượt ngẫu nhiên: 9 lượt đạt. Nếu chỉ so động tác thì 543 lượt (7,2%).
+- 280 từ đạt cả 3 người, 356 từ đạt ít nhất 2 người.
+- Hay không chấm được vì mất dấu tay: Bây giờ, Cái nồi, Nhảy dây, Túi xách.
+- Hay bị chấm hơi thấp (từ 2 trong 3 người dưới 85): Bánh bao, Bóng chuyền, Bóng đá, Con gà, Cục tẩy, Cứng, Giám đốc, Giặt đồ, Gần, Hẹp, Khô, Tham lam, Thời gian, Trung thu, Xôi.
+- 18 từ đầu: 53/54 đạt trên 3 người này. 5 file webcam thật: 91 đến 93 điểm.
+
+Người ký 006, 018, 008 không dùng để canh điểm, nhưng có thể đã được dùng khi train hoặc chọn model nhận diện. Chưa có dữ liệu người học cố ý ký sai, và chưa có người biết ngôn ngữ ký hiệu chấm đối chiếu.
+
+Thêm từ: trích điểm khớp clip gốc bằng MediaPipe Holistic web ở 15 hình/giây, qua `prepare()`, canh `limits` bằng vài clip của người khác, rồi thêm vào `samples.json`, `samples/` và `scored` trong `data/ai-labels.json`.
 
 Thay model: xuất `.keras` sang ONNX bằng tf2onnx (opset 17), đặt vào `model/`, sửa `file` và `labels` trong `model.json`. Nếu đầu vào đổi thì sửa `features.js` và tạo lại fixture. Model có GELU chính xác phải thay bằng `x * 0.5 * (1 + tf.math.erf(x / sqrt(2)))` lúc xuất, vì ONNX không có `Erfc`.
 

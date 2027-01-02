@@ -127,7 +127,8 @@ class PracticeChecks(unittest.TestCase):
         self.assertEqual(json.loads((model / 'model.json').read_text(encoding='utf-8'))['labels'], labels['recognized'])
         samples = json.loads((model / 'samples.json').read_text(encoding='utf-8'))['signs']
         self.assertEqual([sign['slug'] for sign in samples], labels['scored'])
-        notes = {slug: VIEW.context(request(slug=slug))['practice.ai.note'] for slug in ('an', 'cam-on', 'xin-chao')}
+        self.assertEqual({path.stem for path in (model / 'samples').glob('*.json')}, set(labels['scored']))
+        notes = {slug: VIEW.context(request(slug=slug))['practice.ai.note'] for slug in ('an', 'cai-quan', 'xin-chao')}
         self.assertEqual([DICTIONARIES['en']['practice.ai.note.' + key] for key in ('scored', 'recognized', 'unsupported')],
                          list(notes.values()))
 

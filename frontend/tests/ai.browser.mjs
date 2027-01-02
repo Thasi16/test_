@@ -72,7 +72,7 @@ async function run(lang) {
     await result.waitFor({ timeout: 40000 });
 
     // Từ chỉ có nhận diện: có kết quả nhưng không có điểm.
-    await open("cam-on");
+    await open("cai-quan");
     await page.locator("[data-camera-start]").click();
     await ready();
     await record.click();
