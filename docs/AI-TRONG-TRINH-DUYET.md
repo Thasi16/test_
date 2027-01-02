@@ -34,7 +34,7 @@ Camera (30/12/2026):
 
 `score.js` so điểm khớp của người học với khung xương mẫu của từ đang học. Không dùng model nhận diện để tính điểm.
 
-398 trong 400 từ chấm được. `model/samples.json` là danh sách; mỗi từ có một file `model/samples/<slug>.json` (khoảng 24 KB), trang luyện tập chỉ tải file của từ đang học. "Cái quần" và "Quần đùi" ký ngang hông, đùi nên webcam thân trên không thấy, chỉ nhận diện.
+398 trong 400 từ chấm được. `model/samples.json` là danh sách; mỗi từ có một file `model/samples/<slug>.json` (khoảng 24 KB), trang luyện tập chỉ tải file của từ đang học. "Cái quần" và "Quần đùi" ký ngang hông, đùi nên webcam thân trên không thấy, chỉ nhận diện. Thấy cả hông: 13/14 clip đúng (clip sai là "Cái quần" của người ký 006, làm động tác khác hẳn); giả lập khung hình cắt trên hông: 0/14 clip ra đúng từ với tin cậy từ 50%. Ghi chú `practice.ai.note.recognized` nhắc người học lùi lại; ghi chú này viết riêng cho hai từ đó. "Quần tây" và "Quần thun" có phần đầu ký ở ngang mặt, ngực nên vẫn chấm được khi chỉ thấy thân trên, nhưng phần tay ở hông không được tính điểm.
 
 - `prepare()` đưa về tâm vai và độ rộng vai, đã bù bàn tay to khi ngồi gần. Clip mẫu lưu đúng dạng này, 15 hình/giây.
 - `align()` ghép thời gian bằng DTW, bỏ phần thừa trước và sau khi ký. Đoạn tay ở cao nhất có trọng số lớn hơn lúc đưa lên, hạ xuống.
