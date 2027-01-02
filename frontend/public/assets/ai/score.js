@@ -219,11 +219,18 @@ function fingerNotes(hand, name, limit, text) {
 }
 
 /**
- * sign = { word, limits: { position, hand }, frames } trong model/samples.json; learner = kết quả prepare().
+ * sign = { word, limits: { position, hand }, frames, more? } trong model/samples/<slug>.json; learner = kết quả prepare().
+ * more: khung xương của người ký khác cùng từ. Mỗi người ký hơi khác nhau nên lấy mẫu cho điểm cao nhất.
  * lang = "vi" hoặc "en", ngôn ngữ của nhận xét.
  * heard = từ model nhận diện đoán ({ word, probability }), dùng để không cho đạt khi ký ra từ khác.
  */
 export function grade(sign, learner, heard = null, lang = "vi") {
+  const all = [sign.frames, ...(sign.more ?? [])].map((frames) => gradeAgainst({ ...sign, frames }, learner, heard, lang));
+  const scored = all.filter((result) => !result.problem);
+  return scored.length ? scored.reduce((best, result) => (result.total > best.total ? result : best)) : all[0];
+}
+
+function gradeAgainst(sign, learner, heard, lang) {
   const text = TEXT[lang];
   if (!learner.length) return { problem: text.noBody };
   const result = compare(sign.frames, learner), { hands, mirrored } = result;
@@ -251,5 +258,5 @@ export function grade(sign, learner, heard = null, lang = "vi") {
   if (passed && !notes.length) notes.push(text.good);
   if (hidden.length) notes.push(text.partly(hidden.map(nameOf).join(text.and)));
   if (mirrored) notes.push(text.mirrored);
-  return { total, passed, other, position, hand, fingers, notes: notes.slice(0, 5), pairs: result.pairs, frames: result.frames, mirrored };
+  return { total, passed, other, position, hand, fingers, notes: notes.slice(0, 5), pairs: result.pairs, sample: sign.frames, frames: result.frames, mirrored };
 }

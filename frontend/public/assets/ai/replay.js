@@ -2,7 +2,7 @@
 import { HAND } from "./engine.js";
 
 // Vẽ chồng hai khung xương đã đưa về cùng cỡ vai và cùng thời điểm của động tác.
-function drawPair(canvas, { sign, frames, pairs, mirrored }, step) {
+function drawPair(canvas, { sample, frames, pairs, mirrored }, step) {
   const ink = canvas.getContext("2d");
   const scale = canvas.width / 4.4, side = mirrored ? 1 : -1; // hiện như soi gương, giống khung camera
   const at = ([x, y]) => [canvas.width / 2 + side * x * scale, canvas.height * 0.46 + y * scale];
@@ -15,7 +15,7 @@ function drawPair(canvas, { sign, frames, pairs, mirrored }, step) {
   };
   ink.clearRect(0, 0, canvas.width, canvas.height);
   const [first, second] = pairs[step];
-  for (const [frame, color, thick] of [[sign.frames[first], "#8a9c97", 6], [frames[second], "#ff8a70", 3]]) {
+  for (const [frame, color, thick] of [[sample[first], "#8a9c97", 6], [frames[second], "#ff8a70", 3]]) {
     const [nose, left, right, leftElbow, rightElbow, leftWrist, rightWrist] = frame.body;
     if (nose) { const [x, y] = at(nose); ink.strokeStyle = color; ink.lineWidth = thick; ink.beginPath(); ink.arc(x, y, 0.33 * scale, 0, 7); ink.stroke(); }
     line([left, right], color, thick);
@@ -25,7 +25,7 @@ function drawPair(canvas, { sign, frames, pairs, mirrored }, step) {
   }
 }
 
-/** Phát lặp lại; trả về hàm dừng. graded = kết quả grade() kèm sign. */
+/** Phát lặp lại; trả về hàm dừng. graded = kết quả grade(). */
 export function playReplay(canvas, graded, fps) {
   const began = performance.now(), slow = 1000 / (fps * 0.6); // chậm lại để dễ nhìn
   let frame = 0;

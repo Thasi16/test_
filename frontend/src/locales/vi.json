@@ -654,7 +654,7 @@
   "practice.ai.prepare": "Chuẩn bị ghi hình",
   "practice.ai.recording_short": "Đang ghi hình",
   "practice.ai.note.scored": "Bật camera để mở AI (lần đầu tải khoảng 58 MB, sau đó lưu trên máy). Bấm Ghi hình hoặc phím Space rồi ký một lần: AI nhận diện và chấm điểm theo video mẫu.",
-  "practice.ai.note.recognized": "Bật camera để mở AI (lần đầu tải khoảng 58 MB, sau đó lưu trên máy). Bấm Ghi hình hoặc phím Space rồi ký một lần để AI nhận diện. Từ này chưa chấm điểm được, AI chỉ cho biết bạn ký có đúng từ hay không.",
+  "practice.ai.note.recognized": "Bật camera để mở AI (lần đầu tải khoảng 58 MB, sau đó lưu trên máy). Bấm Ghi hình hoặc phím Space rồi ký một lần để AI nhận diện. Từ này ký ngang hông nên bạn cần đứng lùi lại cho camera thấy cả hông và hai tay. AI chỉ cho biết bạn ký có đúng từ hay không, không chấm điểm.",
   "practice.ai.note.unsupported": "AI chưa học từ này nên chưa nhận diện được. Bạn vẫn có thể soi gương camera và lưu checklist bên dưới.",
   "practice.ai.progress": "Tiến độ tải AI",
   "practice.ai.opening": "Đang mở AI…",

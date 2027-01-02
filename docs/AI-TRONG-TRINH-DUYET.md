@@ -34,7 +34,7 @@ Camera (30/12/2026):
 
 `score.js` so điểm khớp của người học với khung xương mẫu của từ đang học. Không dùng model nhận diện để tính điểm.
 
-398 trong 400 từ chấm được. `model/samples.json` là danh sách; mỗi từ có một file `model/samples/<slug>.json` (khoảng 24 KB), trang luyện tập chỉ tải file của từ đang học. "Cái quần" và "Quần đùi" ký ngang hông, đùi nên webcam thân trên không thấy, chỉ nhận diện. Thấy cả hông: 13/14 clip đúng (clip sai là "Cái quần" của người ký 006, làm động tác khác hẳn); giả lập khung hình cắt trên hông: 0/14 clip ra đúng từ với tin cậy từ 50%. Ghi chú `practice.ai.note.recognized` nhắc người học lùi lại; ghi chú này viết riêng cho hai từ đó. "Quần tây" và "Quần thun" có phần đầu ký ở ngang mặt, ngực nên vẫn chấm được khi chỉ thấy thân trên, nhưng phần tay ở hông không được tính điểm.
+398 trong 400 từ chấm được. `model/samples.json` là danh sách; mỗi từ có một file `model/samples/<slug>.json` (khoảng 24 KB, riêng 15 từ có nhiều mẫu thì 90 đến 185 KB), trang luyện tập chỉ tải file của từ đang học. "Cái quần" và "Quần đùi" ký ngang hông, đùi nên webcam thân trên không thấy, chỉ nhận diện. Thấy cả hông: 13/14 clip đúng (clip sai là "Cái quần" của người ký 006, làm động tác khác hẳn); giả lập khung hình cắt trên hông: 0/14 clip ra đúng từ với tin cậy từ 50%. Ghi chú `practice.ai.note.recognized` nhắc người học lùi lại; ghi chú này viết riêng cho hai từ đó. "Quần tây" và "Quần thun" có phần đầu ký ở ngang mặt, ngực nên vẫn chấm được khi chỉ thấy thân trên, nhưng phần tay ở hông không được tính điểm.
 
 - `prepare()` đưa về tâm vai và độ rộng vai, đã bù bàn tay to khi ngồi gần. Clip mẫu lưu đúng dạng này, 15 hình/giây.
 - `align()` ghép thời gian bằng DTW, bỏ phần thừa trước và sau khi ký. Đoạn tay ở cao nhất có trọng số lớn hơn lúc đưa lên, hạ xuống.
@@ -50,10 +50,25 @@ Mẫu lấy từ clip gốc VSL400 của chính video mẫu trên web (người 
 - Lấy clip của từ khác, 7.584 lượt ngẫu nhiên: 9 lượt đạt. Nếu chỉ so động tác thì 543 lượt (7,2%).
 - 280 từ đạt cả 3 người, 356 từ đạt ít nhất 2 người.
 - Hay không chấm được vì mất dấu tay: Bây giờ, Cái nồi, Nhảy dây, Túi xách.
-- Hay bị chấm hơi thấp (từ 2 trong 3 người dưới 85): Bánh bao, Bóng chuyền, Bóng đá, Con gà, Cục tẩy, Cứng, Giám đốc, Giặt đồ, Gần, Hẹp, Khô, Tham lam, Thời gian, Trung thu, Xôi.
+- Hay bị chấm hơi thấp (từ 2 trong 3 người dưới 85), đã sửa bằng nhiều mẫu, xem bên dưới: Bánh bao, Bóng chuyền, Bóng đá, Con gà, Cục tẩy, Cứng, Giám đốc, Giặt đồ, Gần, Hẹp, Khô, Tham lam, Thời gian, Trung thu, Xôi.
 - 18 từ đầu: 53/54 đạt trên 3 người này. 5 file webcam thật: 91 đến 93 điểm.
 
-Người ký 006, 018, 008 không dùng để canh điểm, nhưng có thể đã được dùng khi train hoặc chọn model nhận diện. Chưa có dữ liệu người học cố ý ký sai, và chưa có người biết ngôn ngữ ký hiệu chấm đối chiếu.
+### 15 từ dùng nhiều mẫu (02/01/2027)
+
+Mỗi người ký hơi khác nhau ở độ cao tay và độ gập ngón, nên 15 từ trên thêm khung xương của 3 đến 6 người ký khác vào `more`. `grade()` chấm với từng mẫu rồi lấy mẫu cho điểm cao nhất; nhận xét và phần xem lại cũng theo mẫu đó. Bỏ mẫu có điểm trung vị với những người khác dưới 80 (thường do mất dấu tay). `limits` nhân 0,852 để việc có nhiều mẫu không làm chấm quá dễ.
+
+Kiểm tra bằng cách bỏ khung xương của chính người được chấm khỏi danh sách mẫu, 6 người ký:
+
+| | Một mẫu | Nhiều mẫu |
+| --- | --- | --- |
+| Ký đúng từ, 90 clip | 52 đạt | 83 đạt |
+| Trong đó người 006, 018, 008, 45 clip | 13 đạt | 39 đạt |
+| Ký từ khác, có model nhận diện, 5.715 lượt | 3 đạt | 4 đạt |
+| Ký từ khác, chỉ so động tác | 402 | 575 |
+
+Lỗi giả lập trên clip của 3 người 006, 018, 008, tỷ lệ vẫn đạt (15 từ này / một phần sáu số từ còn lại): hạ tay 0,4 độ rộng vai 38% / 38%, hạ 0,6 là 11% / 17%, lệch ngang 0,4 là 44% / 40%, nắm bốn ngón 36% / 40%, xoay tay 90 độ 13% / 4%. Tức là 15 từ này chấm chặt ngang các từ khác, nhưng lỗi nhỏ thì cả hai đều hay bỏ qua.
+
+Người ký 006, 018, 008 không dùng để canh điểm của 380 từ, nhưng có thể đã được dùng khi train hoặc chọn model nhận diện. Chưa có dữ liệu người học cố ý ký sai, và chưa có người biết ngôn ngữ ký hiệu chấm đối chiếu.
 
 Thêm từ: trích điểm khớp clip gốc bằng MediaPipe Holistic web ở 15 hình/giây, qua `prepare()`, canh `limits` bằng vài clip của người khác, rồi thêm vào `samples.json`, `samples/` và `scored` trong `data/ai-labels.json`.
 

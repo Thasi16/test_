@@ -142,3 +142,15 @@ test("từ hai tay mà mất dấu một tay thì vẫn chấm theo tay còn l�
   assert.ok(result.passed, JSON.stringify(result.notes));
   assert.ok(result.notes.some((note) => /không thấy rõ tay trái/.test(note)));
 });
+
+test("từ có thêm khung xương của người ký khác thì chấm theo mẫu gần nhất", () => {
+  const many = signs.filter((sign) => sign.more);
+  assert.ok(many.length);
+  for (const sign of many) for (const frames of sign.more) {
+    const result = grade(sign, frames);
+    assert.ok(result.passed && result.total > 99, `${sign.word}: ${result.total}`);
+    assert.equal(result.sample, frames);
+  }
+  const low = grade(many[0], change(many[0].frames, ([x, y]) => [x, y + 0.6]));
+  assert.ok(!low.passed && low.sample.length);
+});
